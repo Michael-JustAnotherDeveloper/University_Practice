@@ -1,0 +1,14 @@
+from fastapi import FastAPI
+from initial.lifespan import lifespan
+
+from config.config import BackendListen
+from routers.account import router as account_router
+import uvicorn
+
+
+app = FastAPI(lifespan=lifespan)
+app.include_router(account_router)
+
+if __name__ == "__main__":
+    uvicorn.run(app, port=BackendListen.port, host=BackendListen.host)
+

@@ -1,0 +1,65 @@
+from fastapi import APIRouter, Request, Response, HTTPException, Depends, status
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from repos.data_repo import LoginRepo
+from domain.domain import SignInSchema, SignUpSchema, DeleteAccountSchema
+from services.register import RegisterService
+from services.register import SignIn, SignUp, DeleteAccount
+from errors.custom_errors import UserNotFound, InvalidCredentialsError, AccountConflict
+
+router = APIRouter(prefix="/api/account")
+
+
+def get_session_maker(request: Request) -> async_sessionmaker:
+    return request.app.state.session_maker
+
+async def get_register_service(request: Request) -> RegisterService:
+    session_maker = get_session_maker(request)
+    async with session_maker() as session:
+        lr = LoginRepo(session)
+        return RegisterService(lr)
+
+@router.post("/signin", status_code=status.HTTP_200_OK)
+async def signin(schema: SignInSchema, response: Response, rs: RegisterService = Depends(get_register_service)):
+    dto = SignIn(login=schema.login, password=schema.password)
+    try:
+        encoded_jwt = await rs.refresh(dto)
+        response.set_cookie(key="access_token", value=encoded_jwt)
+    except UserNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    except InvalidCredentialsError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    return {"message": "success"}
+
+
+@router.post("/signup", status_code=status.HTTP_201_CREATED)
+async def signup(schema: SignUpSchema, rs: RegisterService = Depends(get_register_service)):
+    if schema.password != schema.confirm_password:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Confirm password mismatch")
+    if " " in schema.password:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="whitespaces in password")
+    dto = SignUp(login=schema.login, password=schema.password, age=schema.age)
+    try:
+        await rs.register(dto)
+    except AccountConflict:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="user already exists")
+    return {"message": "success"}
+
+
+@router.post("/delete_account", status_code=status.HTTP_200_OK)
+async def delete_account(schema: DeleteAccountSchema, rs: RegisterService = Depends(get_register_service)):
+    confirm_msg = "banana"
+    if schema.confirm_msg != confirm_msg:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT)
+    dto = DeleteAccount(login=schema.login,
+                        password=schema.password)
+    try:
+        await rs.delete_account(dto)
+    except UserNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    except InvalidCredentialsError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    return {"message": "success"}
+    
+
+

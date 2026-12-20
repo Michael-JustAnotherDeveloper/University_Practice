@@ -1,0 +1,18 @@
+class UserNotFound(Exception):
+    pass
+
+
+class LevelNotFound(Exception):
+    pass
+
+
+class AnswersNotFound(Exception):
+    pass
+
+
+class InvalidCredentialsError(Exception):
+    pass
+
+
+class AccountConflict(Exception):
+    pass

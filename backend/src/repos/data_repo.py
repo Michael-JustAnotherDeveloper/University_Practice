@@ -1,0 +1,140 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, delete
+from contextlib import asynccontextmanager
+from typing import Dict
+
+from models.app import User, Roadmap, Level, UserProgress
+from errors.custom_errors import LevelNotFound, AnswersNotFound, UserNotFound
+
+
+class Repo:
+    def __init__(self, session: AsyncSession):
+        self.session = session
+
+    @asynccontextmanager
+    async def transaction(self):
+        try:
+            yield
+            await self.session.commit()
+        except Exception:
+            await self.session.rollback()
+            raise
+
+
+class LoginRepo(Repo):
+    async def get_password_hash(self, login: str) -> str | None:
+        stmt = select(User.pass_hash).where(User.login == login)
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
+
+    async def get_user_id(self, login: str) -> int | None:
+        stmt = select(User.id).where(User.login == login)
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
+            
+
+    async def add_user(self, login: str, password_hash: str, age: int | None = None):
+        user = User(pass_hash=password_hash, login=login, age=age)
+        self.session.add(user)
+        await self.session.flush()
+
+    async def delete_user(self, user_id: int):
+        stmt = delete(User).where(User.id == user_id)
+        await self.session.execute(stmt)
+
+
+class ContentRepo(Repo):
+    async def get_roadmaps(self) -> list[Roadmap]:
+        stmt = select(Roadmap)
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
+
+    async def get_levels_by_roadmap(self, rid: int) -> list[Level]:
+        stmt = select(Level).where(Level.rid == rid)
+        res = await self.session.execute(stmt)
+        return res.scalars().all()
+
+    async def get_full_map(self) -> Dict[int, Dict]:
+        stmt = (
+            select(
+                Roadmap.id.label("roadmap_id"),
+                Roadmap.difficulty,
+                Roadmap.name.label("roadmap_name"),
+                Level.id.label("level_id"),
+                Level.level_num,
+                Level.description,
+                Level.title,
+            )
+            .select_from(Level)
+            .join(Level, Level.rid == Roadmap.id)
+        )
+        res = {}
+        rows = await self.session.execute(stmt)
+        for row in rows:
+            level = {
+                "level_num": row.level_num,
+                "description": row.description,
+                "title": row.title,
+            }
+
+            if row.rid not in res:
+                d = {
+                    "difficulty": row.difficulty,
+                    "roadmap_name": row.roadmap_name,
+                    "levels": [level],
+                }
+                res[row.roadmap_id] = d
+                continue
+
+            res[row.roadmap_id]["levels"].append(level)
+
+        return res
+
+
+class UserProgressRepo(Repo):
+    async def unlock_first_levels(self, user_id: int):
+        stmt = select(Level.id).where(Level.level_num == 1)
+        res = await self.session.execute(stmt)
+        for level_id in res.scalars():
+            user_progress = UserProgress(
+                uid=user_id, lid=level_id, beat_status="unlocked"
+            )
+            self.session.add(user_progress)
+        await self.session.flush()
+
+    async def get_expected_answers(self, level_id: int) -> list[str]:
+        stmt = select(Level.expected_answers).where(Level.id == level_id)
+        res = await self.session.execute(stmt)
+        exp_answers = res.scalar_one_or_none()
+        if not exp_answers:
+            raise AnswersNotFound
+        return self.text_to_list(exp_answers)
+
+    async def unlock_next_level(self, user_id: int, level_id: int):
+        stmt = select(Level.level_num).where(Level.id == level_id)
+        res = await self.session.execute(stmt)
+        current_level_num = res.scalar_one_or_none()
+        if not current_level_num:
+            raise LevelNotFound(f"Level num was not found for level_id: {level_id}")
+        
+        stmt = select(Level.id).where(Level.level_num == current_level_num+1)
+        res = await self.session.execute(stmt)
+        next_level_id = res.scalar_one_or_none()
+        if not next_level_id:
+            raise LevelNotFound(f"Nothing to unlock; level_id: {level_id}, level_to_unlock: {current_level_num+1}")
+        user_progress = UserProgress(
+            uid=user_id, lid=level_id, beat_status="passed"
+        )
+        self.session.add(user_progress)
+        user_progress = UserProgress(
+            uid=user_id, lid=next_level_id, beat_status="unlocked"
+        )
+        self.session.add(user_progress)
+        await self.session.flush()
+
+
+    @staticmethod
+    def text_to_list(text: str) -> list[str]:
+        """param text: exp_answers separated by ';' in database"""
+        separator = ";"
+        return text.split(sep=separator)
