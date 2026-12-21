@@ -7,18 +7,18 @@ from cookie.webtoken import create_update_token
 from config.config import JWTConfig
 
 
-@dataclass
+@dataclass(frozen=True)
 class SignIn:
     login: str
     password: str
 
 
-@dataclass
+@dataclass(frozen=True)
 class SignUp(SignIn):
     age: int | None = None
 
 
-@dataclass
+@dataclass(frozen=True)
 class DeleteAccount(SignIn):
     pass
 

@@ -7,6 +7,7 @@ from sqlalchemy import ForeignKey, String, Text, Integer, DateTime, func
 from datetime import datetime
 
 short_string = 50
+medium_string = 250
 
 
 class Base(DeclarativeBase):
@@ -39,9 +40,6 @@ class Level(Base):
     level_num: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[str] = mapped_column(String(short_string), nullable=False)
     task: Mapped[str] = mapped_column(Text, nullable=False)
-    expected_answers: Mapped[str] = mapped_column(
-        Text, nullable=False
-    )  # !expected format - separator ";" str1;str2;str3
     on_fail_message: Mapped[str] = mapped_column(String(short_string), default="Да просто спроси у своего чатжпт")
     on_success_message: Mapped[str] = mapped_column(String(short_string), default="Красава")
     description: Mapped[str] = mapped_column(Text)
@@ -55,3 +53,12 @@ class UserProgress(Base):
     beat_status: Mapped[str] = mapped_column(
         String(short_string), default="unlocked"
     )  # attempted | passed | unlocked
+
+
+class Article(Base):
+    __tablename__ = "articles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    html_path: Mapped[str] = mapped_column(String(medium_string), unique=True, nullable=False)
+    content_type: Mapped[str] = mapped_column(String(short_string), default="text/html")
+    time_of_reading_minutes: Mapped[int] = mapped_column(Integer, default=3)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

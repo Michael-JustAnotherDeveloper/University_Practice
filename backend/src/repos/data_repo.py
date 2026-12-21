@@ -1,10 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from contextlib import asynccontextmanager
-from typing import Dict
+from typing import Dict, Any
 
 from models.app import User, Roadmap, Level, UserProgress
-from errors.custom_errors import LevelNotFound, AnswersNotFound, UserNotFound
+from errors.custom_errors import LevelNotFound, AnswersNotFound
 
 
 class Repo:
@@ -31,7 +31,6 @@ class LoginRepo(Repo):
         stmt = select(User.id).where(User.login == login)
         res = await self.session.execute(stmt)
         return res.scalar_one_or_none()
-            
 
     async def add_user(self, login: str, password_hash: str, age: int | None = None):
         user = User(pass_hash=password_hash, login=login, age=age)
@@ -44,6 +43,7 @@ class LoginRepo(Repo):
 
 
 class ContentRepo(Repo):
+    """Repository shows levels-content"""
     async def get_roadmaps(self) -> list[Roadmap]:
         stmt = select(Roadmap)
         res = await self.session.execute(stmt)
@@ -54,7 +54,7 @@ class ContentRepo(Repo):
         res = await self.session.execute(stmt)
         return res.scalars().all()
 
-    async def get_full_map(self) -> Dict[int, Dict]:
+    async def get_full_map(self) -> Dict[int, Dict[str, Any]]:
         stmt = (
             select(
                 Roadmap.id.label("roadmap_id"),
@@ -66,30 +66,31 @@ class ContentRepo(Repo):
                 Level.title,
             )
             .select_from(Level)
-            .join(Level, Level.rid == Roadmap.id)
+            .join(Roadmap, Level.rid == Roadmap.id)
+            .order_by(Roadmap.id, Level.level_num)
         )
         res = {}
         rows = await self.session.execute(stmt)
         for row in rows:
-            level = {
-                "level_num": row.level_num,
-                "description": row.description,
-                "title": row.title,
-            }
+            roadmap_id = row.roadmap_id
 
-            if row.rid not in res:
-                d = {
+            if roadmap_id not in res:
+                res[roadmap_id] = {
                     "difficulty": row.difficulty,
                     "roadmap_name": row.roadmap_name,
-                    "levels": [level],
+                    "levels": [],
                 }
-                res[row.roadmap_id] = d
-                continue
 
-            res[row.roadmap_id]["levels"].append(level)
+            res[roadmap_id]["levels"].append(
+                {
+                    "level_id": row.level_id,
+                    "level_num": row.level_num,
+                    "description": row.description,
+                    "title": row.title,
+                }
+            )
 
         return res
-
 
 class UserProgressRepo(Repo):
     async def unlock_first_levels(self, user_id: int):
@@ -116,22 +117,21 @@ class UserProgressRepo(Repo):
         current_level_num = res.scalar_one_or_none()
         if not current_level_num:
             raise LevelNotFound(f"Level num was not found for level_id: {level_id}")
-        
-        stmt = select(Level.id).where(Level.level_num == current_level_num+1)
+
+        stmt = select(Level.id).where(Level.level_num == current_level_num + 1)
         res = await self.session.execute(stmt)
         next_level_id = res.scalar_one_or_none()
         if not next_level_id:
-            raise LevelNotFound(f"Nothing to unlock; level_id: {level_id}, level_to_unlock: {current_level_num+1}")
-        user_progress = UserProgress(
-            uid=user_id, lid=level_id, beat_status="passed"
-        )
+            raise LevelNotFound(
+                f"Nothing to unlock; level_id: {level_id}, level_to_unlock: {current_level_num+1}"
+            )
+        user_progress = UserProgress(uid=user_id, lid=level_id, beat_status="passed")
         self.session.add(user_progress)
         user_progress = UserProgress(
             uid=user_id, lid=next_level_id, beat_status="unlocked"
         )
         self.session.add(user_progress)
         await self.session.flush()
-
 
     @staticmethod
     def text_to_list(text: str) -> list[str]:
