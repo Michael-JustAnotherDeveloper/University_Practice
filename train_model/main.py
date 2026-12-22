@@ -14,7 +14,7 @@ dataset_pth = Path(__file__).parent / "datasets" / "dataset.csv"
 df = pd.read_csv(dataset_pth)
 
 def prepare_text(row):
-    return f"question {row['question']} target {row['target']} answer {row['user_answer']}"
+    return f"question {row['question']} answer {row['user_answer']}"
 
 
 X = df.apply(prepare_text, axis=1)
@@ -47,4 +47,6 @@ model.fit(X_train, y_train)
 predictions = model.predict(X_test)
 print(classification_report(y_test, predictions))
 
-joblib.dump(model, "answer_classifier.pkl")
+save_path = Path(__file__).parent.parent / "models" / "answer_classifier.pkl"
+
+joblib.dump(model, save_path)
