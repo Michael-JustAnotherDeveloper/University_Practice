@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from typing import List, Dict
 
 from services.public import PublicService
-from repos.data_repo import ContentRepo
+from repos.database import ContentRepo
 from domain.domain import RoadmapSchema, LevelSchema, RoadmapPreviewSchema, LevelPreviewSchema
 
 router = APIRouter(prefix="/api/public")

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from repos.data_repo import LoginRepo
+from repos.database import LoginRepo
 from crypto.password import hash_password, match_password
 from errors.custom_errors import UserNotFound, InvalidCredentialsError, AccountConflict
 from cookie.webtoken import create_update_token

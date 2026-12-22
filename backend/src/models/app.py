@@ -61,4 +61,5 @@ class Article(Base):
     html_path: Mapped[str] = mapped_column(String(medium_string), unique=True, nullable=False)
     content_type: Mapped[str] = mapped_column(String(short_string), default="text/html")
     time_of_reading_minutes: Mapped[int] = mapped_column(Integer, default=3)
+    title: Mapped[int] = mapped_column(String(short_string), nullable=False, unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

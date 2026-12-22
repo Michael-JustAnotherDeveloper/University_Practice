@@ -25,3 +25,12 @@ class JWTConfig:
     algorithm: str = os.getenv("JWT_ALGORITHM")
     access_expire_minutes: int = int(os.getenv("JWT_ACCESS_EXPIRE_MINUTES"))
 
+
+@dataclass(frozen=True)
+class S3Config:
+    endpoint: str = os.getenv("S3_ENDPOINT")
+    bucket_name: str = os.getenv("S3_BUCKET_NAME")
+    region: str = os.getenv("S3_REGION")
+    access_key_id: str = os.getenv("S3_ACCESS_KEY_ID")
+    secret_access_key: str = os.getenv("S3_SECRET_ACCESS_KEY")
+

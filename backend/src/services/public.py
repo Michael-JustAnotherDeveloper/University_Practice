@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import List, Dict
 
-from repos.data_repo import ContentRepo
+from repos.database import ContentRepo
 
 
 @dataclass(frozen=True)

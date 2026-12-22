@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request, Response, HTTPException, Depends, status
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from repos.data_repo import LoginRepo
+from repos.database import LoginRepo
 from domain.domain import SignInSchema, SignUpSchema, DeleteAccountSchema
 from services.register import RegisterService
 from services.register import SignIn, SignUp, DeleteAccount

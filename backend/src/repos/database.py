@@ -3,7 +3,7 @@ from sqlalchemy import select, delete
 from contextlib import asynccontextmanager
 from typing import Dict, Any
 
-from models.app import User, Roadmap, Level, UserProgress
+from models.app import User, Roadmap, Level, UserProgress, Article
 from errors.custom_errors import LevelNotFound, AnswersNotFound
 
 
@@ -138,3 +138,22 @@ class UserProgressRepo(Repo):
         """param text: exp_answers separated by ';' in database"""
         separator = ";"
         return text.split(sep=separator)
+
+
+class ArticleRepo(Repo):
+    async def get_article(self, article_id: int) -> Article | None:
+        stmt = select(Article).where(Article.id == article_id)
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
+
+    async def get_latest_articles(self, limit: int = 10) -> list[Article]:
+        stmt = select(Article).order_by(Article.created_at).limit(limit)
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
+
+    async def search_by_pattern(self, query: str, limit: int = 10) -> list[Article]:
+        pattern = f"%{query}%"
+        stmt = select(Article).where(Article.title.like(pattern)).limit(limit)
+        res = await self.session.execute(stmt)
+        return list(res.scalars().all())
+
