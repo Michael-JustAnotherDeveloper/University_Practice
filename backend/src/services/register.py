@@ -29,7 +29,6 @@ class RegisterService:
 
     async def refresh(self, signin: SignIn) -> str:
         row = await self.lr.get_user_credentials(signin.login)
-        print(row)
         if not row:
             raise UserNotFound(f"user {signin.login} not found")
         id_, password_hash = row

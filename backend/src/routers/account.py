@@ -65,7 +65,7 @@ async def signup(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Confirm password mismatch"
         )
-    if " " in schema.password:
+    if any(ch.isspace() for ch in schema.password):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="whitespaces in password",

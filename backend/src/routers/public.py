@@ -10,7 +10,7 @@ from services.public import PublicService
 from services.articles import ArticleService
 from repos.database import ContentRepo, ArticleRepo
 from repos.blob import S3Client
-from errors.custom_errors import ArticleNotFound
+from errors.custom_errors import ArticleNotFound, InvalidJWT
 from config.config import S3Config
 from domain.domain import (
     RoadmapCardSchema,
@@ -47,9 +47,16 @@ async def get_article_service(request: Request) -> AsyncGenerator[ArticleService
         yield ArticleService(ar=ar, s3c=s3c)
 
 
-@router.get("/account_status")
-async def account_status():
-    pass
+@router.get("/account_status", status_code=status.HTTP_200_OK)
+async def account_status(request: Request) -> Dict[str, bool]:
+    token = request.cookies.get("access_token")
+    authorized = False
+    if token:
+        try:
+            authorized = request.app.state.jwt_repo.check_relevance(token)
+        except InvalidJWT:
+            authorized = False
+    return {"authorized": authorized}
 
 
 @router.get("/roadmaps", status_code=status.HTTP_200_OK)
@@ -125,6 +132,6 @@ async def read_article(
 def about():
     return {
         "developer": "Michael-JustAnotherDeveloper",
-        "feedback": "https://",
+        "feedback": "https://github.com/Michael-JustAnotherDeveloper",
         "license": "MIT",
     }
