@@ -6,6 +6,10 @@ class LevelNotFound(Exception):
     pass
 
 
+class LevelOutOfRange(Exception):
+    pass
+
+
 class AnswersNotFound(Exception):
     pass
 

@@ -4,6 +4,8 @@ import aioboto3
 
 from models.app import Base
 from config.config import SQLLiteConn, S3Config
+from repos.cookie import JWTRepo
+from config.config import JWTConfig
 
 
 async def init_models(engine: AsyncEngine):
@@ -20,6 +22,7 @@ async def lifespan(app: FastAPI):
         aws_secret_access_key=s3_cfg.secret_access_key,
         region_name=s3_cfg.region,
     )
+    app.state.jwt_repo = JWTRepo(JWTConfig)
     await init_models(engine)
 
     yield

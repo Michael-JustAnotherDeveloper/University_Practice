@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from typing import Dict, Any
 
 from models.app import User, Roadmap, Level, UserProgress, Article
-from errors.custom_errors import LevelNotFound, AnswersNotFound
+from errors.custom_errors import LevelNotFound, AnswersNotFound, LevelOutOfRange
 
 
 class Repo:
@@ -52,7 +52,7 @@ class LoginRepo(Repo):
 
 
 class ContentRepo(Repo):
-    """Repository shows levels-content"""
+    """Repository levels-content"""
     async def get_roadmaps(self) -> list[Roadmap]:
         stmt = select(Roadmap)
         res = await self.session.execute(stmt)
@@ -62,6 +62,11 @@ class ContentRepo(Repo):
         stmt = select(Level).where(Level.rid == rid)
         res = await self.session.execute(stmt)
         return res.scalars().all()
+
+    async def get_level(self, lid: int) -> Level | None:
+        stmt = select(Level).where(Level.id == lid)
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
 
     async def get_full_map(self) -> Dict[int, Dict[str, Any]]:
         stmt = (
@@ -131,7 +136,7 @@ class UserProgressRepo(Repo):
         res = await self.session.execute(stmt)
         next_level_id = res.scalar_one_or_none()
         if not next_level_id:
-            raise LevelNotFound(
+            raise LevelOutOfRange(
                 f"Nothing to unlock; level_id: {level_id}, level_to_unlock: {current_level_num+1}"
             )
         user_progress = UserProgress(uid=user_id, lid=level_id, beat_status="passed")
@@ -159,4 +164,3 @@ class ArticleRepo(Repo):
         stmt = select(Article).where(Article.title.like(pattern)).limit(limit)
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
-

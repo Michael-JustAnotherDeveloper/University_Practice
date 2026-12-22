@@ -13,8 +13,8 @@ from repos.blob import S3Client
 from errors.custom_errors import ArticleNotFound
 from config.config import S3Config
 from domain.domain import (
-    RoadmapSchema,
-    LevelSchema,
+    RoadmapCardSchema,
+    LevelCardSchema,
     RoadmapPreviewSchema,
     LevelPreviewSchema,
     ArticleCardSchema,
@@ -55,9 +55,9 @@ async def account_status():
 @router.get("/roadmaps", status_code=status.HTTP_200_OK)
 async def roadmaps(
     ps: PublicService = Depends(get_content_service),
-) -> List[RoadmapSchema]:
+) -> List[RoadmapCardSchema]:
     return [
-        RoadmapSchema(rid=dto.id, name=dto.name, difficulty=dto.difficulty)
+        RoadmapCardSchema(rid=dto.id, name=dto.name, difficulty=dto.difficulty)
         for dto in await ps.get_roadmaps()
     ]
 
@@ -65,9 +65,9 @@ async def roadmaps(
 @router.get("/levels", status_code=status.HTTP_200_OK)
 async def levels_by_roadmap(
     rid: int, ps: PublicService = Depends(get_content_service)
-) -> List[LevelSchema]:
+) -> List[LevelCardSchema]:
     return [
-        LevelSchema.model_validate(dto)
+        LevelCardSchema.model_validate(dto)
         for dto in await ps.get_levels_by_rid(rid)
     ]
 

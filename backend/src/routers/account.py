@@ -1,13 +1,14 @@
 from fastapi import APIRouter, Request, Response, HTTPException, Depends, status
 from sqlalchemy.ext.asyncio import async_sessionmaker
+from collections.abc import AsyncGenerator
 
-from repos.database import LoginRepo
+from repos.database import LoginRepo, UserProgressRepo, ContentRepo
 from repos.cookie import JWTRepo
-from domain.domain import SignInSchema, SignUpSchema, DeleteAccountSchema
+from domain.domain import SignInRequest, SignUpRequest, DeleteAccountRequest
 from services.register import RegisterService
 from services.register import SignIn, SignUp, DeleteAccount
+from services.user_progress import UserProgressService
 from errors.custom_errors import UserNotFound, InvalidCredentialsError, AccountConflict
-from config.config import JWTConfig
 
 router = APIRouter(prefix="/api/account")
 
@@ -15,18 +16,30 @@ router = APIRouter(prefix="/api/account")
 def get_session_maker(request: Request) -> async_sessionmaker:
     return request.app.state.session_maker
 
+def get_jwt_repo(request: Request) -> JWTRepo:
+    return request.app.state.jwt_repo
 
-async def get_register_service(request: Request) -> RegisterService:
+async def get_user_progress_service(
+    request: Request,
+) -> AsyncGenerator[UserProgressService, None]:
+    session_maker = get_session_maker(request)
+    async with session_maker() as session:
+        cr = ContentRepo(session)
+        upr = UserProgressRepo(session)
+        yield UserProgressService(upr=upr, cr=cr)
+
+
+async def get_register_service(request: Request) -> AsyncGenerator[RegisterService, None]:
     session_maker = get_session_maker(request)
     async with session_maker() as session:
         lr = LoginRepo(session)
-        jwt_repo = JWTRepo(JWTConfig)
-        return RegisterService(lr=lr, jwt_repo=jwt_repo)
+        jwt_repo = get_jwt_repo(request)
+        yield RegisterService(lr=lr, jwt_repo=jwt_repo)
 
 
 @router.post("/signin", status_code=status.HTTP_200_OK)
 async def signin(
-    schema: SignInSchema,
+    schema: SignInRequest,
     response: Response,
     rs: RegisterService = Depends(get_register_service),
 ):
@@ -43,9 +56,10 @@ async def signin(
 
 @router.post("/signup", status_code=status.HTTP_201_CREATED)
 async def signup(
-    schema: SignUpSchema,
+    schema: SignUpRequest,
     response: Response,
     rs: RegisterService = Depends(get_register_service),
+    ups: UserProgressService = Depends(get_user_progress_service)
 ):
     if schema.password != schema.confirm_password:
         raise HTTPException(
@@ -58,18 +72,19 @@ async def signup(
         )
     dto = SignUp(login=schema.login, password=schema.password, age=schema.age)
     try:
-        encoded_jwt = await rs.register(dto)
+        user_id , encoded_jwt = await rs.register(dto)
         response.set_cookie(key="access_token", value=encoded_jwt)
     except AccountConflict:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="user already exists"
         )
+    await ups.unlock_first_levels(user_id)
     return {"message": "success"}
 
 
 @router.post("/delete_account", status_code=status.HTTP_200_OK)
 async def delete_account(
-    schema: DeleteAccountSchema,
+    schema: DeleteAccountRequest,
     response: Response,
     rs: RegisterService = Depends(get_register_service),
 ):

@@ -29,9 +29,9 @@ class JWTRepo:
             raise InvalidJWT(f"missing params: {missing}")
         return data
 
-    def check_relevance(self, encoded_jwt: str) -> bool:
+    def check_relevance(self, token: str) -> bool:
         """True if user authorized recently"""
-        data = self.decode_jwt(encoded_jwt)
+        data = self.decode_jwt(token)
         expires_at = datetime.fromtimestamp(data["exp"], timezone.utc)
         return datetime.now(timezone.utc) < expires_at
 

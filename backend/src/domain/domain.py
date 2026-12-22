@@ -9,26 +9,25 @@ PasswordStr = Annotated[str, StringConstraints(min_length=5, max_length=32, stri
 AgeInt = Annotated[int, Field(ge=1, le=99)]
 
 # =====================================================
-#                      post
+#                      request
 # =====================================================
 
-class AnswerSchema(BaseModel):
+class AnswerRequest(BaseModel):
     answer: AnswerStr
     lid: int
-    level_num: int
 
 
-class SignInSchema(BaseModel):
+class SignInRequest(BaseModel):
     login: LoginStr
     password: PasswordStr
 
 
-class SignUpSchema(SignInSchema):
+class SignUpRequest(SignInRequest):
     confirm_password: PasswordStr
     age: AgeInt | None = None
 
 
-class DeleteAccountSchema(SignInSchema):
+class DeleteAccountRequest(SignInRequest):
     confirm_msg: MiniStr
 
 
@@ -37,20 +36,26 @@ class DeleteAccountSchema(SignInSchema):
 # =====================================================
 
 class IsCorrectAnsSchema(BaseModel):
-    isCorrect: bool
-    special_message: str
+    correct_percentage: float
+    is_correct: bool
 
 
-class LevelSchema(BaseModel):
+class LevelCardSchema(BaseModel):
     rid: int
     lid: int
     level_num: int
     title: str
+
+
+class LevelSchema(LevelCardSchema):
     task: str
+    on_fail_message: str
+    on_success_message: str
     description: str
 
 
-class RoadmapSchema(BaseModel):
+
+class RoadmapCardSchema(BaseModel):
     rid: int
     name: str
     difficulty: str
@@ -67,7 +72,6 @@ class UserInfoSchema(BaseModel):
 class LevelPreviewSchema(BaseModel):
     lid: int
     level_num: int
-    description: str
     title: str
 
 
