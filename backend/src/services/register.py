@@ -40,13 +40,15 @@ class RegisterService:
         return encoded
 
     async def register(self, signup: SignUp) -> tuple[int, str]:
-        """returns new user.id, jwt for cookie if registration successful"""
+        """registers user; caller is responsible for committing the transaction.
+
+        returns new user.id, jwt for cookie if registration successful
+        """
         user_id = await self.lr.get_user_id(signup.login)
         if user_id:
             raise AccountConflict(f"user {signup.login} already exists")
         hashed_password = hash_password(signup.password)
-        async with self.lr.transaction():
-            new_user_id = await self.lr.add_user(signup.login, hashed_password, signup.age)
+        new_user_id = await self.lr.add_user(signup.login, hashed_password, signup.age)
         data = {"id": str(new_user_id)}
         return new_user_id, self.jwt_repo.create_update_token(data)
 

@@ -58,8 +58,7 @@ async def signin(
 async def signup(
     schema: SignUpRequest,
     response: Response,
-    rs: RegisterService = Depends(get_register_service),
-    ups: UserProgressService = Depends(get_user_progress_service)
+    request: Request,
 ):
     if schema.password != schema.confirm_password:
         raise HTTPException(
@@ -71,14 +70,21 @@ async def signup(
             detail="whitespaces in password",
         )
     dto = SignUp(login=schema.login, password=schema.password, age=schema.age)
-    try:
-        user_id , encoded_jwt = await rs.register(dto)
-        response.set_cookie(key="access_token", value=encoded_jwt)
-    except AccountConflict:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="user already exists"
-        )
-    await ups.unlock_first_levels(user_id)
+
+    session_maker = get_session_maker(request)
+    async with session_maker() as session:
+        lr = LoginRepo(session)
+        upr = UserProgressRepo(session)
+        rs = RegisterService(lr=lr, jwt_repo=get_jwt_repo(request))
+        try:
+            async with lr.transaction():
+                user_id, encoded_jwt = await rs.register(dto)
+                await upr.unlock_first_levels(user_id)
+        except AccountConflict:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="user already exists"
+            ) from None
+    response.set_cookie(key="access_token", value=encoded_jwt)
     return {"message": "success"}
 
 
