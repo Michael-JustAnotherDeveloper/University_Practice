@@ -1,10 +1,23 @@
-from fastapi import APIRouter, Request, status, Depends
+from fastapi import APIRouter, Request, HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from typing import List, Dict
+from collections.abc import AsyncGenerator
+import aioboto3
 
 from services.public import PublicService
-from repos.database import ContentRepo
-from domain.domain import RoadmapSchema, LevelSchema, RoadmapPreviewSchema, LevelPreviewSchema
+from services.articles import ArticleService
+from repos.database import ContentRepo, ArticleRepo
+from repos.blob import S3Client
+from errors.custom_errors import ArticleNotFound
+from config.config import S3Config
+from domain.domain import (
+    RoadmapSchema,
+    LevelSchema,
+    RoadmapPreviewSchema,
+    LevelPreviewSchema,
+    ArticleCardSchema,
+    ArticleSchema,
+)
 
 router = APIRouter(prefix="/api/public")
 
@@ -13,11 +26,23 @@ def get_session_maker(request: Request) -> async_sessionmaker:
     return request.app.state.session_maker
 
 
-async def get_content_service(request: Request) -> PublicService:
+def get_s3_session(request: Request) -> aioboto3.Session:
+    return request.app.state.s3_session
+
+
+async def get_content_service(request: Request) -> AsyncGenerator[PublicService, None]:
     session_maker = get_session_maker(request)
     async with session_maker() as session:
         cr = ContentRepo(session)
-        return PublicService(cr)
+        yield PublicService(cr)
+
+
+async def get_article_service(request: Request) -> AsyncGenerator[ArticleService, None]:
+    session_maker = get_session_maker(request)
+    async with session_maker() as session:
+        ar = ArticleRepo(session)
+        s3c = S3Client(get_s3_session(request), S3Config)
+        yield ArticleService(ar=ar, s3c=s3c)
 
 
 @router.get("/account_status")
@@ -40,36 +65,58 @@ async def levels_by_roadmap(
     rid: int, ps: PublicService = Depends(get_content_service)
 ) -> List[LevelSchema]:
     return [
-        LevelSchema(
-            rid=dto.rid,
-            lid=dto.level_id,
-            level_num=dto.level_num,
-            title=dto.title,
-            task=dto.task,
-            description=dto.description,
-        )
+        LevelSchema.model_validate(dto)
         for dto in await ps.get_levels_by_rid(rid)
     ]
 
 
 @router.get("/show_map", status_code=status.HTTP_200_OK)
-async def show_map(ps: PublicService = Depends(get_content_service)) -> Dict[int, RoadmapPreviewSchema]:
+async def show_map(
+    ps: PublicService = Depends(get_content_service),
+) -> Dict[int, RoadmapPreviewSchema]:
     return {
         roadmap_id: RoadmapPreviewSchema(
             name=roadmap.name,
             difficulty=roadmap.difficulty,
             levels=[
-                LevelPreviewSchema(
-                    lid=level.level_id,
-                    level_num=level.level_num,
-                    description=level.description,
-                    title=level.title,
-                )
+                LevelPreviewSchema.model_validate(level)
                 for level in roadmap.levels
             ],
         )
         for roadmap_id, roadmap in await ps.get_full_roadmap()
     }
+
+
+@router.get("/latest_article_cards", status_code=status.HTTP_200_OK)
+async def latest_article_cards(
+    ars: ArticleService = Depends(get_article_service),
+) -> List[ArticleCardSchema]:
+    return [
+        ArticleCardSchema.model_validate(card)
+        for card in await ars.get_latest_article_cards()
+    ]
+
+
+@router.get("/search_articles", status_code=status.HTTP_200_OK)
+async def search_articles(
+    q: str,
+    ars: ArticleService = Depends(get_article_service),
+) -> List[ArticleCardSchema]:
+    return [
+        ArticleCardSchema.model_validate(card)
+        for card in await ars.search_by_pattern(q)
+    ]
+
+
+@router.get("/read_article", status_code=status.HTTP_200_OK)
+async def read_article(
+    id: int, ars: ArticleService = Depends(get_article_service)
+) -> ArticleSchema:
+    try:
+        article = await ars.get_article(id)
+        return ArticleSchema.model_validate(article)
+    except ArticleNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND) from None
 
 
 @router.get("/about", status_code=status.HTTP_200_OK)

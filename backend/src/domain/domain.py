@@ -76,3 +76,15 @@ class RoadmapPreviewSchema(BaseModel):
     difficulty: str
     levels: List[LevelPreviewSchema]
 
+
+# Articles
+
+class ArticleCardSchema(BaseModel):
+    id: int
+    time_of_reading_minutes: int
+    title: str
+
+
+class ArticleSchema(ArticleCardSchema):
+    presigned_url: str
+

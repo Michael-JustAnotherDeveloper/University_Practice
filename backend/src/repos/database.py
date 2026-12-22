@@ -133,12 +133,6 @@ class UserProgressRepo(Repo):
         self.session.add(user_progress)
         await self.session.flush()
 
-    @staticmethod
-    def text_to_list(text: str) -> list[str]:
-        """param text: exp_answers separated by ';' in database"""
-        separator = ";"
-        return text.split(sep=separator)
-
 
 class ArticleRepo(Repo):
     async def get_article(self, article_id: int) -> Article | None:

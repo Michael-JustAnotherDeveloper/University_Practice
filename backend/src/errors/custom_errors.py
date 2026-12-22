@@ -16,3 +16,7 @@ class InvalidCredentialsError(Exception):
 
 class AccountConflict(Exception):
     pass
+
+
+class ArticleNotFound(Exception):
+    pass
