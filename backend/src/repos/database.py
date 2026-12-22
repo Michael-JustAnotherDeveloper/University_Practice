@@ -32,10 +32,19 @@ class LoginRepo(Repo):
         res = await self.session.execute(stmt)
         return res.scalar_one_or_none()
 
-    async def add_user(self, login: str, password_hash: str, age: int | None = None):
+    async def get_user_credentials(self, login: str) -> tuple[int, str] | None:
+        """returns: user.id, user.pass_hash"""
+        stmt = select(User.id, User.pass_hash).where(User.login == login)
+        res = await self.session.execute(stmt)
+        row = res.first()
+        return (row.id, row.pass_hash) if row else None
+
+    async def add_user(self, login: str, password_hash: str, age: int | None = None) -> int:
+        """returns: user.id"""
         user = User(pass_hash=password_hash, login=login, age=age)
         self.session.add(user)
         await self.session.flush()
+        return user.id
 
     async def delete_user(self, user_id: int):
         stmt = delete(User).where(User.id == user_id)

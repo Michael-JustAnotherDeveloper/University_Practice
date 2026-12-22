@@ -20,3 +20,7 @@ class AccountConflict(Exception):
 
 class ArticleNotFound(Exception):
     pass
+
+
+class InvalidJWT(Exception):
+    pass

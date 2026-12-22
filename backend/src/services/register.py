@@ -1,10 +1,9 @@
 from dataclasses import dataclass
 
 from repos.database import LoginRepo
+from repos.cookie import JWTRepo
 from crypto.password import hash_password, match_password
 from errors.custom_errors import UserNotFound, InvalidCredentialsError, AccountConflict
-from cookie.webtoken import create_update_token
-from config.config import JWTConfig
 
 
 @dataclass(frozen=True)
@@ -24,38 +23,43 @@ class DeleteAccount(SignIn):
 
 
 class RegisterService:
-    def __init__(self, lr: LoginRepo):
+    def __init__(self, lr: LoginRepo, jwt_repo: JWTRepo):
         self.lr = lr
+        self.jwt_repo = jwt_repo
 
     async def refresh(self, signin: SignIn) -> str:
-        password_hash =  await self.lr.get_password_hash(signin.login)
-        if not password_hash:
+        row = await self.lr.get_user_credentials(signin.login)
+        print(row)
+        if not row:
             raise UserNotFound(f"user {signin.login} not found")
+        id_, password_hash = row
         matched = match_password(signin.password, password_hash)
         if not matched:
             raise InvalidCredentialsError
-        id_ = await self.lr.get_user_id(signin.login)
         data = {"id": str(id_)}
-        encoded = create_update_token(JWTConfig(), data)
+        encoded = self.jwt_repo.create_update_token(data)
         return encoded
 
-    async def register(self, signup: SignUp):
+    async def register(self, signup: SignUp) -> str:
+        """returns jwt for cookie if registration successful"""
         user_id = await self.lr.get_user_id(signup.login)
         if user_id:
             raise AccountConflict(f"user {signup.login} already exists")
         hashed_password = hash_password(signup.password)
         async with self.lr.transaction():
-            await self.lr.add_user(signup.login, hashed_password, signup.age)
+            new_user_id = await self.lr.add_user(signup.login, hashed_password, signup.age)
+        data = {"id": str(new_user_id)}
+        return self.jwt_repo.create_update_token(data)
 
     async def delete_account(self, da: DeleteAccount):
-        password_hash =  await self.lr.get_password_hash(da.login)
-        if not password_hash:
+        row =  await self.lr.get_user_credentials(da.login)
+        if not row:
             raise UserNotFound(f"user {da.login} not found")
+        id_, password_hash = row
         matched = match_password(da.password, password_hash)
         if not matched:
             raise InvalidCredentialsError
-        id_ = await self.lr.get_user_id(da.login)
-
+        
         async with self.lr.transaction():
             await self.lr.delete_user(id_)
 

@@ -1,3 +1,5 @@
+"""API methods which no require authorization"""
+
 from fastapi import APIRouter, Request, HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from typing import List, Dict
