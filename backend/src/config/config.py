@@ -35,3 +35,11 @@ class S3Config:
     access_key_id: str = os.getenv("S3_ACCESS_KEY_ID")
     secret_access_key: str = os.getenv("S3_SECRET_ACCESS_KEY")
 
+
+@dataclass(frozen=True)
+class TransactionPaths:
+    root: Path = Path(__file__).parent.parent / "transactions"
+    articles: Path = root / "articles.json"           # json - because html_path data reuse in S3
+    levels: Path = root / "levels.sql"
+    roadmaps: Path = root / "roadmaps.sql"
+

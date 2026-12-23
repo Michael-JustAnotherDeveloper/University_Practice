@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from repos.blob import S3Client
 from repos.database import ArticleRepo
 from errors.custom_errors import ArticleNotFound
+from crypto.key_generator import generate_determined_key
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,8 @@ class ArticleService:
         article = await self.ar.get_article(article_id)
         if not article:
             raise ArticleNotFound
-        presigned_url = await self.s3c.generate_presigned_url(article.html_path)
+        s3_key = generate_determined_key(article.title)
+        presigned_url = await self.s3c.generate_presigned_url(s3_key)
         return ArticleDTO(
             id=article.id,
             time_of_reading_minutes=article.time_of_reading_minutes,
