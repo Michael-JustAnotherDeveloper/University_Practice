@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecurityContext и политики подов</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>SecurityContext и политики подов</h1>
+    <div class="meta">Направление: kubernetes · Время чтения: ~3 мин</div>
+  </header>
+  <p>Защита на уровне контейнера и пода: Pod Security Standards, non-root и capabilities.</p>
+  
+  <section>
+    <h2>1. Pod Security Standards</h2>
+    <p class="question">Контрольный вопрос уровня: Какие три уровня Pod Security Standards (Pod Security Admission) существуют и чем privileged отличается от baseline и restricted?</p>
+    <p>Privileged — без ограничений (только для системных подов), Baseline — запрещает очевидно опасные поля (privileged, hostPID, hostNetwork), Restricted — строгий профиль: только непривилегированные контейнеры, seccomp, запрет capabilities кроме NET_BIND_SERVICE.</p>
+    <pre><code>label namespace: pod-security.kubernetes.io/enforce: restricted</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. runAsNonRoot</h2>
+    <p class="question">Контрольный вопрос уровня: Что гарантирует securityContext.runAsNonRoot: true и почему её стоит ставить даже при корректном USER в Dockerfile?</p>
+    <p>kubelet проверяет перед запуском, что UID образа не равен 0, и отказывается запускать под, если образ собран под root. Это защита от случая, когда в Dockerfile забыли сменить USER — под просто не стартует.</p>
+    <pre><code>securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Привилегированный под</h2>
+    <p class="question">Контрольный вопрос уровня: Какие последствия у поля securityContext.privileged: true в Pod на Kubernetes?</p>
+    <p>Привилегированный под получает root на хосте, доступ ко всем устройствам и полный обход cgroup/namespace изоляции. Это по сути root на узле кластера: атакующий сможет читать память и диски всех соседних подов.</p>
+    <pre><code>Запретить privileged в политиках для всех, кроме инфраструктурных DaemonSet.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. hostPID и hostNetwork</h2>
+    <p class="question">Контрольный вопрос уровня: Почему поля hostNetwork: true, hostPID: true и hostPath в манифестах подов повышают риск компрометации?</p>
+    <p>hostNetwork выставляет под в сетевой namespace узла (обход сетевых изоляций и доступ к localhost служб узла), hostPID позволяет видеть и сигналить процессам хоста, а hostPath монтирует файловую систему узла, включая kubelet конфигурацию и ключи.</p>
+    <pre><code>Только whitelisted тома через PVC или emptyDir вместо hostPath.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. seccomp в SecurityContext</h2>
+    <p class="question">Контрольный вопрос уровня: Как указать seccompProfile: type: RuntimeDefault в SecurityContext пода и что это даёт?</p>
+    <p>Поле seccompProfile в securityContext пода (или контейнера) применяет дефолтный seccomp-профиль рантайма, отсекая опасные системные вызовы ядра. Без указания этого поля профиль часто не применяется в зависимости от настроек рантайма.</p>
+    <pre><code>securityContext:
+  seccompProfile:
+    type: RuntimeDefault</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. allowPrivilegeEscalation</h2>
+    <p class="question">Контрольный вопрос уровня: Что делает allowPrivilegeEscalation: false в securityContext контейнера?</p>
+    <p>Запрещает процессу получать больше привилегий, чем у родительского процесса (эквивалент no_new_privs в Linux). Это блокирует обход прав через SUID-бит и file capabilities. Должно быть false по Pod Security Standards (Restricted).</p>
+    <pre><code>securityContext:
+  allowPrivilegeEscalation: false</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

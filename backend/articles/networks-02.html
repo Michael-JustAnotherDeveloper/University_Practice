@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DNS и перехват сетевого трафика</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>DNS и перехват сетевого трафика</h1>
+    <div class="meta">Направление: сети · Время чтения: ~3 мин</div>
+  </header>
+  <p>DNS превращает имена в IP-адреса — и является любимой мишенью атакующих для перенаправления жертв.</p>
+  
+  <section>
+    <h2>1. DNS-spoofing</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое DNS-spoofing (кэширование поддельного ответа DNS) и к чему приводит?</p>
+    <p>DNS-spoofing — это подмена DNS-ответа: жертва получает вредоносный IP-адрес вместо настоящего сервера и попадает на подставной сайт. Защита — DNSSEC для проверки подписей зон и DNS-over-HTTPS/TLS для шифрования запросов.</p>
+    <pre><code>Проверка записи: dig +dnssec example.com</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. DNSSEC</h2>
+    <p class="question">Контрольный вопрос уровня: Какую проблему решает DNSSEC и почему он не шифрует DNS-трафик?</p>
+    <p>DNSSEC добавляет криптографические подписи к DNS-записям и позволяет проверить, что ответ пришёл от владельца зоны и не изменён. Но DNSSEC подписывает данные, а не шифрует запросы — для конфиденциальности нужны DoH/DoT.</p>
+    <pre><code>dig DNSKEY example.com</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. DoH и DoT</h2>
+    <p class="question">Контрольный вопрос уровня: Чем DNS-over-HTTPS (DoH) отличается от DNS-over-TLS (DoT)?</p>
+    <p>DoT шифрует DNS-трафик внутри TLS на отдельном порту 853, а DoH отправляет DNS-запросы внутри обычного HTTPS-трафика на порту 443, смешивая их с остальным трафиком. Оба защищают от пассивного прослушивания DNS провайдером или в кафе.</p>
+    <pre><code>Порт DoT: 853, DoH использует 443.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Захват DNS в LAN</h2>
+    <p class="question">Контрольный вопрос уровня: Как атакующий может подменить настройки DNS жертвы в локальной сети?</p>
+    <p>Через фишинговую точку Wi-Fi, поддельные DHCP-ответы (rogue DHCP server) или заражение роутера с изменением DNS. Жертва получает от атакующего адрес DNS-сервера и все домены разрешаются в адреса мошенника.</p>
+    <pre><code>Закрепляйте IP/шлюз вручную или используйте DHCP snooping на коммутаторе.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Sniffing пакетов</h2>
+    <p class="question">Контрольный вопрос уровня: В каких случаях злоумышленник сниффит трафик сети и видит пароли пользователей в открытом виде?</p>
+    <p>Когда трафик передаётся без шифрования: HTTP вместо HTTPS, Telnet вместо SSH, FTP, SMTP без TLS. Перехватить чужой трафик в LAN возможно при ARP-spoofing или контроле сетевого оборудования. Инструменты: Wireshark, tcpdump.</p>
+    <pre><code>tcpdump -i any port 80 -A</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. HTTP vs HTTPS</h2>
+    <p class="question">Контрольный вопрос уровня: Что именно шифруется при переходе сайта с HTTP на HTTPS и видит ли провайдер адрес страницы?</p>
+    <p>HTTPS (TLS) шифрует путь и параметры URL, заголовки и тело запроса и ответа. Провайдер обычно видит IP-адрес сервера и доменное имя из SNI (если не используется ECH — Encrypted Client Hello).</p>
+    <pre><code>curl -v https://example.com показывает рукопожатие TLS.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

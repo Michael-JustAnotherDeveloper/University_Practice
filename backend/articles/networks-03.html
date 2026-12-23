@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TLS, сертификаты и защищённые каналы</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>TLS, сертификаты и защищённые каналы</h1>
+    <div class="meta">Направление: сети · Время чтения: ~3 мин</div>
+  </header>
+  <p>Криптографическая защита каналов: цепочки сертификатов, версии TLS и безопасная настройка TLS на сервере.</p>
+  
+  <section>
+    <h2>1. Назначение сертификата</h2>
+    <p class="question">Контрольный вопрос уровня: Какую роль играет SSL/TLS сертификат сервера и кто подтверждает его подлинность?</p>
+    <p>Сертификат связывает доменное имя с открытым ключом сервера и подписан доверенным центром сертификации (CA). Клиент проверяет цепочку доверия до корневого CA в своём хранилище, срок действия и совпадение домена (SAN).</p>
+    <pre><code>openssl s_client -connect example.com:443 -servername example.com</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. HSTS</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего используется HTTP-заголовок Strict-Transport-Security (HSTS)?</p>
+    <p>HSTS заставляет браузер обращаться к сайту только по HTTPS и блокирует попытки понижения до HTTP или перехода по ссылке http://. Защищает от атак типа SSL stripping при первом посещении (особенно с includeSubDomains и preload).</p>
+    <pre><code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Устаревшие версии TLS</h2>
+    <p class="question">Контрольный вопрос уровня: Почему на сервере нужно отключать SSLv3, TLS 1.0 и TLS 1.1?</p>
+    <p>Старые версии протокола имеют известные криптографические уязвимости (POODLE, слабые шифры RC4, CBC) и не обеспечивают современную защиту. Сегодня рекомендуется поддерживать TLS 1.2 и TLS 1.3.</p>
+    <pre><code>nginx: ssl_protocols TLSv1.2 TLSv1.3;</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Perfect Forward Secrecy</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое Perfect Forward Secrecy (PFS) и какие наборы шифров её обеспечивают?</p>
+    <p>PFS означает, что сеансовые ключи сессии генерируются эфемерно и не выводятся напрямую из долгоживущего приватного ключа сервера. Даже если приватный ключ скомпрометирован позже, записанный трафик не расшифруют. Обеспечивается шифрами ECDHE/DHE.</p>
+    <pre><code>TLS_AES_128_GCM_SHA256, ECDHE-ECDSA-AES128-GCM-SHA256</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. MITM при self-signed</h2>
+    <p class="question">Контрольный вопрос уровня: Почему подключение к сервису с самоподписанным сертификатом без его проверки уязвимо к MITM?</p>
+    <p>Без проверки подлинности сертификата клиент доверяет любому ключу. Злоумышленник на сети подставит свой сертификат, расшифрует ваш трафик, перешифрует своим и передаст дальше. Доверие к self-signed возможно только при закреплении (pinning) конкретного отпечатка.</p>
+    <pre><code>Отпечаток сертификата: openssl x509 -noout -fingerprint -sha256</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Внутренняя PKI</h2>
+    <p class="question">Контрольный вопрос уровня: Зачем компании разворачивают собственный удостоверяющий центр (internal CA) вместо самоподписанных сертификатов?</p>
+    <p>Корпоративный CA выпускает сертификаты с правильными SAN, сроками жизни и отзывом (CRL/OCSP) для внутренних сервисов. Клиентам достаточно один раз доверять корневому сертификату компании, а не отдельно сотням самоподписанных ключей.</p>
+    <pre><code>Управление: step-ca, HashiCorp Vault PKI.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

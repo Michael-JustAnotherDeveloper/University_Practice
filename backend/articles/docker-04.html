@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сканирование и уязвимости образов</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Сканирование и уязвимости образов</h1>
+    <div class="meta">Направление: docker · Время чтения: ~3 мин</div>
+  </header>
+  <p>Как искать CVE в зависимостях и базовых образах до публикации в registry.</p>
+  
+  <section>
+    <h2>1. Сканирование образов</h2>
+    <p class="question">Контрольный вопрос уровня: Какими инструментами можно проверить Docker-образ на известные уязвимости CVE?</p>
+    <p>Популярные сканеры: Trivy, Grype, Docker Scout. Они анализируют пакетный менеджер и библиотеки внутри слоёв образа и сопоставляют их с базами CVE, позволяя заблокировать сборку при критических находках.</p>
+    <pre><code>trivy image --severity HIGH,CRITICAL myapp:latest</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Обновление базы сканера</h2>
+    <p class="question">Контрольный вопрос уровня: Почему перед сканированием образа важно обновлять базу уязвимостей сканера, например trivy --update?</p>
+    <p>Новые CVE публикуются каждый день: сканер со старой базой пропустит свежие критические уязвимости в libc или OpenSSL и покажет ложно безопасный результат.</p>
+    <pre><code>trivy image --scanners vuln --severity CRITICAL myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Подписание образов</h2>
+    <p class="question">Контрольный вопрос уровня: Как механизмы подписания образов (cosign, sigstore) защищают цепочку поставки?</p>
+    <p>Подпись cosign привязывает криптографическую подпись к digest образа в реестре. Политика проверки подписи в Kubernetes (Kyverno, policy-controller) запрещает запускать образы, не подписанные доверенным CI, защищая от подмены тега.</p>
+    <pre><code>cosign verify --key cosign.pub registry.example.com/myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Digest вместо tag</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое digest образа sha256:... и почему он надёжнее тега при указании базового образа?</p>
+    <p>Digest — это криптографический хэш манифеста образа. В отличие от тега, который можно перезаписать в реестре (даже случайно), digest всегда указывает ровно на одни и те же биты образа.</p>
+    <pre><code>docker pull python@sha256:&lt;digest&gt;</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Контекст сборки и кэш</h2>
+    <p class="question">Контрольный вопрос уровня: Можно ли безопасно собирать образ с токеном через ARG в Dockerfile, чтобы он не попал в итоговый образ?</p>
+    <p>ARG безопасно передавать только несекретные параметры (версии). Значение ARG видно в docker history и в выводе истории сборки. Для секретов во время сборки используют BuildKit secret mounts (--mount=type=secret).</p>
+    <pre><code>RUN --mount=type=secret,id=token cat /run/secrets/token | ./configure</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Политика обновлений</h2>
+    <p class="question">Контрольный вопрос уровня: Как выстроить процесс обновления базовых образов, чтобы не накапливались старые уязвимости?</p>
+    <p>Фиксируйте минорные версии и регулярно пересобирайте образы с --pull, следите за релизами базовых образов, автоматизируйте PR от Dependabot/Renovate и внедряйте SLA на исправление CRITICAL CVE.</p>
+    <pre><code>docker build --pull --no-cache -t myapp .</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

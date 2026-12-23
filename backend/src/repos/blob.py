@@ -8,10 +8,10 @@ class S3Client:
 
     async def generate_presigned_url(self, key: str) -> str:
         expire_time = 3600
-        async with self.session.client("s3", endpoint_url=self.cfg.endpoint) as client:
+        async with self.session.client("s3", endpoint_url=self.cfg.endpoint_url) as client:
             url = await client.generate_presigned_url(
                 ClientMethod="get_object",
-                Params={"Bucket": self.s3_cfg.bucket_name, "Key": key},
+                Params={"Bucket": self.cfg.bucket_name, "Key": key},
                 ExpiresIn=expire_time
             )
         return url

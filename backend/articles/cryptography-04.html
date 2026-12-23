@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAC, HMAC, подписи и длины сообщений</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>MAC, HMAC, подписи и длины сообщений</h1>
+    <div class="meta">Направление: криптография · Время чтения: ~3 мин</div>
+  </header>
+  <p>Целостность и подлинность без шифрования, защита от подделки запросов и ошибки реализации MAC.</p>
+  
+  <section>
+    <h2>1. HMAC</h2>
+    <p class="question">Контрольный вопрос уровня: Чем HMAC отличается от простого хэша h(secret + message) и для чего применяется HMAC-SHA256?</p>
+    <p>Простое конкатенирование секрета с сообщением уязвимо к атаке расширения длины (length extension attack) для хэшей типа MD5/SHA-1/SHA-256. HMAC строит MAC с внутренним и внешним хэшированием специальной структуры и не уязвим к ней. Используется для API-подписей и JWT (HS256).</p>
+    <pre><code>hmac.new(key, msg, hashlib.sha256).hexdigest()</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Length extension</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое атака расширения длины хэша (length extension) и какие хэш-функции ей не подвержены?</p>
+    <p>Зная hash(m) и длину m, можно продолжить внутреннее состояние Merkle-Damgård хэша (MD5, SHA-1, SHA-256) и вычислить hash(m || pad || m2) без знания секрета в начале. Не подвержены SHA-3 (Keccak sponge) и BLAKE3, а для MAC используют HMAC.</p>
+    <pre><code>Подпись cookie: HMAC-SHA256(secret, data), а не sha256(secret+data).</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Сравнение в постоянное время</h2>
+    <p class="question">Контрольный вопрос уровня: Почему сравнивать секретные токены или MAC обычным оператором == опасно и чем его заменяют?</p>
+    <p>Оператор == часто выходит из сравнения на первом несовпадающем байте. По микроскопической разнице времени ответа злоумышленник перебирает правильные байты по очереди (timing attack). Используют compare_digest из модуля hmac или secrets, сравнивающий за постоянное время.</p>
+    <pre><code>hmac.compare_digest(expected_mac, received_mac)</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. JWT алгоритмы</h2>
+    <p class="question">Контрольный вопрос уровня: Какие ошибки при проверке JWT токенов приводят к подделке подписи, включая атаку alg=none и путаницу RS256/HS256?</p>
+    <p>Если сервер доверяет полю alg из самого токена, атакующий ставит alg: none (без подписи) или меняет RS256 на HS256 — тогда сервер проверяет HMAC токена публичным RSA-ключом как секретом, а он публичен! Сервер должен жёстко фиксировать ожидаемый алгоритм в конфигурации.</p>
+    <pre><code>jwt.decode(token, key, algorithms=[&#39;RS256&#39;]) — список задан явно.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Одноразовость nonce</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое nonce (number used once) в криптографии и почему его нельзя повторять в рамках одного ключа?</p>
+    <p>Nonce — уникальное значение, используемое только один раз при данном ключе. В шифрах и подписях (ECDSA тоже требует уникального k) повтор nonce ведёт к раскрытию ключевого материала. Для ECDSA применяют детерминированный nonce RFC 6979 (Ed25519 делает это по умолчанию).</p>
+    <pre><code>В ECDSA повтор k раскрывает приватный ключ по двум подписям.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Стойкость времени</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое side-channel атаки по времени и потреблению и как их избегают в криптографических библиотеках?</p>
+    <p>Это утечки информации через косвенные физические параметры: время операции, энергопотребление, обращения к кэшу. Операции с секретами выполняют в постоянное время (constant-time) без ветвлений по битам ключа и используют проверенные библиотеки, а не самописные шифры.</p>
+    <pre><code>Никогда не пишите собственный шифр — используйте cryptography, libsodium.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

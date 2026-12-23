@@ -1,4 +1,4 @@
-from pydantic import BaseModel, StringConstraints, Field
+from pydantic import BaseModel, StringConstraints, Field, ConfigDict, AliasChoices
 from typing import Annotated, List
 
 MiniStr = Annotated[str, StringConstraints(min_length=1, max_length=16, strip_whitespace=True)]
@@ -36,13 +36,17 @@ class DeleteAccountRequest(SignInRequest):
 # =====================================================
 
 class IsCorrectAnsSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     correct_percentage: float
     is_correct: bool
 
 
 class LevelCardSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     rid: int
-    lid: int
+    lid: int = Field(validation_alias=AliasChoices("lid", "id"))
     level_num: int
     title: str
 
@@ -70,6 +74,8 @@ class UserInfoSchema(BaseModel):
 # for showing map data structure
 
 class LevelPreviewSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     lid: int
     level_num: int
     title: str
@@ -84,6 +90,8 @@ class RoadmapPreviewSchema(BaseModel):
 # Articles
 
 class ArticleCardSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     time_of_reading_minutes: int
     title: str

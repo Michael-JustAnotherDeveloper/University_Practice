@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Запуск контейнеров без root</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Запуск контейнеров без root</h1>
+    <div class="meta">Направление: docker · Время чтения: ~3 мин</div>
+  </header>
+  <p>Контейнерный процесс по умолчанию часто работает от root — это главная ошибка, позволяющая выбраться из контейнера.</p>
+  
+  <section>
+    <h2>1. Инструкция USER</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего в Dockerfile нужна инструкция USER и что произойдёт, если её не указать?</p>
+    <p>USER задаёт пользователя и группу, от имени которых выполняется ENTRYPOINT и CMD. Без неё процесс в контейнере запускается под UID 0 (root), что при ошибках в приложении или снапшоте рантайма даёт атакующему высокие привилегии на хосте.</p>
+    <pre><code>RUN useradd -u 10001 appuser
+USER 10001</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Привилегированный контейнер</h2>
+    <p class="question">Контрольный вопрос уровня: Почему флаг docker run --privileged считается крайне опасным?</p>
+    <p>--privileged снимает почти все ограничения контейнера: даёт все capabilities, отключает маскировку устройств и разрешает монтирование файловых систем хоста. Процесс фактически получает права root на хост-машине. Этот флаг нельзя использовать для обычных приложений.</p>
+    <pre><code>Вместо --privileged выдавайте точечно --cap-add=NET_BIND_SERVICE.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Capabilities Linux</h2>
+    <p class="question">Контрольный вопрос уровня: Как флаг --cap-drop=ALL повышает безопасность контейнера?</p>
+    <p>Linux capabilities разбивают права root на отдельные привилегии. Сброс всех capabilities (--cap-drop=ALL) и добавление только необходимых (например NET_BIND_SERVICE) минимизирует ущерб при взломе процесса внутри контейнера.</p>
+    <pre><code>docker run --cap-drop=ALL --cap-add=NET_BIND_SERVICE myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Read-only rootfs</h2>
+    <p class="question">Контрольный вопрос уровня: Как флаг --read-only влияет на безопасность контейнера и как дать место для временных файлов?</p>
+    <p>--read-only монтирует корневую файловую систему контейнера в режиме только для чтения. Атакующий не сможет скачать и сохранить имплант в /usr или /etc. Для временных файлов передают tmpfs через --tmpfs /tmp:rw,noexec,nosuid.</p>
+    <pre><code>docker run --read-only --tmpfs /tmp:rw,noexec myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Проброс порта и bind</h2>
+    <p class="question">Контрольный вопрос уровня: В чём разница безопасности между -p 8080:80 и -p 127.0.0.1:8080:80?</p>
+    <p>-p 8080:80 слушает на всех сетевых интерфейсах (0.0.0.0) и публикует сервис всему интернету. Привязка к 127.0.0.1 делает порт доступным только локально с хоста — полезно, когда снаружи стоит обратный прокси nginx.</p>
+    <pre><code>docker run -p 127.0.0.1:8080:80 myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Лимиты ресурсов</h2>
+    <p class="question">Контрольный вопрос уровня: Какие флаги Docker ограничивают потребление CPU и памяти контейнером и от какой угрозы это защищает?</p>
+    <p>--memory и --cpus ограничивают ресурсы контейнера. Без лимитов скомпрометированное приложение или утечка памяти может вызвать OOM-kill других сервисов или заставить хост работать на пределе (DoS).</p>
+    <pre><code>docker run --memory=512m --cpus=1.0 myapp</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

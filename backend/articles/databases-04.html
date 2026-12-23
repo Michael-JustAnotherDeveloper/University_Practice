@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аудит, безопасная конфигурация и сетевой доступ</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Аудит, безопасная конфигурация и сетевой доступ</h1>
+    <div class="meta">Направление: базы данных · Время чтения: ~3 мин</div>
+  </header>
+  <p>Мониторинг подозрительных запросов, закрытие лишних портов и защита от нагрузочных атак.</p>
+  
+  <section>
+    <h2>1. Аудит запросов</h2>
+    <p class="question">Контрольный вопрос уровня: Какие события в СУБД важно логировать для аудита безопасности и чем опасно логировать текст всех запросов?</p>
+    <p>Логировать входы пользователей (успешные и проваленные), смену ролей, DDL-операции и массовый экспорт. Но полное логирование всех запросов (log_statement = all) опасно: пароли и персональные данные из SQL попадут в логи в открытом виде. Полезны расширения аудита вроде pgaudit.</p>
+    <pre><code>В pgaudit настраивают классы DDL, ROLE, WRITE с маскированием данных.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Сетевая доступность БД</h2>
+    <p class="question">Контрольный вопрос уровня: Почему база данных не должна слушать публичный интерфейс 0.0.0.0 напрямую и какие средства сети используют для доступа?</p>
+    <p>Выставленный наружу порт СУБД (5432, 3306, 1433, 27017) постоянно атакуют брутфорсом и эксплойтами. БД размещают во внутренней сети, ограничивают Security Group/файрволом конкретные IP приложений и дают доступ снаружи только через VPN или bastion.</p>
+    <pre><code>bind_address для внутреннего IP + правило файрвола только для подсети приложений.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Блокировка учётных записей</h2>
+    <p class="question">Контрольный вопрос уровня: Как защитить СУБД от брутфорса паролей и какие параметры контролируют попытки входа?</p>
+    <p>Ограничение попыток подключения на файрволе, fail2ban по логам аутентификации, rate limiting соединений, а в PostgreSQL расширение passwordcheck или ограничения сложности. Внешние балансировщики соединений (PgBouncer) также ограничивают злоупотребления пулом.</p>
+    <pre><code>pgbouncer: max_client_conn и таймауты auth.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Denial of Service запросами</h2>
+    <p class="question">Контрольный вопрос уровня: Как злоумышленник может вызвать отказ в обслуживании СУБД дорогими SQL-запросами и как этому мешать?</p>
+    <p>Декартово произведение таблиц, запросы без лимита с сортировкой миллионов строк, регулярки на огромных текстах. Защита: statement_timeout в СУБД, лимиты в пуле соединений, индексы, пагинация и запрет несогласованных тяжёлых аналитических запросов в рабочие часы.</p>
+    <pre><code>SET statement_timeout = &#39;5s&#39;;</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Репликация и пароли</h2>
+    <p class="question">Контрольный вопрос уровня: Как защищать канал репликации между мастером и репликой БД?</p>
+    <p>Репликация передаёт все изменения и содержимое данных. Канал шифруют TLS, используют отдельную роль с правом только REPLICATION (без SELECT и SUPERUSER) и ограничивают хосты реплик в правилах pg_hba.conf или my.cnf.</p>
+    <pre><code>CREATE ROLE replicator WITH REPLICATION LOGIN;</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. NoSQL безопасность</h2>
+    <p class="question">Контрольный вопрос уровня: Почему Redis, MongoDB или Elasticsearch, выставленные наружу без пароля, столь часто взламывают?</p>
+    <p>Эти системы по умолчанию часто создавались для доверенной сети: Redis без requirepass или protected-mode позволял писать SSH-ключи и cron-задачи на диск. Любой NoSQL-сервис обязан включать аутентификацию, ACL и TLS и быть недоступным публично.</p>
+    <pre><code>redis.conf: protected-mode yes, requirepass &lt;сильный секрет&gt;.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

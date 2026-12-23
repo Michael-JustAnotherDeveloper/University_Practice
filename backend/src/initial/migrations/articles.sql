@@ -1,0 +1,43 @@
+-- Seed articles (HTML files stored by physical path in html_path)
+-- Seed table articles (idempotent: ON CONFLICT (id) DO NOTHING)
+
+INSERT INTO articles (id, html_path, content_type, time_of_reading_minutes, title)
+VALUES
+(1, '/home/michael/projects/samgtu3/backend/articles/digital-hygiene-01.html', 'text/html', 3, 'Пароли, фишинг и личные данные'),
+(2, '/home/michael/projects/samgtu3/backend/articles/digital-hygiene-02.html', 'text/html', 3, 'Приватность и безопасность в сети'),
+(3, '/home/michael/projects/samgtu3/backend/articles/linux-01.html', 'text/html', 3, 'Пользователи и права доступа'),
+(4, '/home/michael/projects/samgtu3/backend/articles/linux-02.html', 'text/html', 3, 'Учётные записи, sudo и аутентификация'),
+(5, '/home/michael/projects/samgtu3/backend/articles/linux-03.html', 'text/html', 3, 'Файрвол, сеть и защита сервисов'),
+(6, '/home/michael/projects/samgtu3/backend/articles/linux-04.html', 'text/html', 3, 'Логи, аудит и поиск вторжений'),
+(7, '/home/michael/projects/samgtu3/backend/articles/linux-05.html', 'text/html', 3, 'Шифрование, бэкапы и изоляция'),
+(8, '/home/michael/projects/samgtu3/backend/articles/docker-01.html', 'text/html', 3, 'Образы и базовая гигиена Dockerfile'),
+(9, '/home/michael/projects/samgtu3/backend/articles/docker-02.html', 'text/html', 3, 'Запуск контейнеров без root'),
+(10, '/home/michael/projects/samgtu3/backend/articles/docker-03.html', 'text/html', 3, 'Секреты, переменные окружения и сети'),
+(11, '/home/michael/projects/samgtu3/backend/articles/docker-04.html', 'text/html', 3, 'Сканирование и уязвимости образов'),
+(12, '/home/michael/projects/samgtu3/backend/articles/docker-05.html', 'text/html', 3, 'Мониторинг, изоляция и безопасный деплой'),
+(13, '/home/michael/projects/samgtu3/backend/articles/networks-01.html', 'text/html', 3, 'Основы TCP/IP и модель безопасности'),
+(14, '/home/michael/projects/samgtu3/backend/articles/networks-02.html', 'text/html', 3, 'DNS и перехват сетевого трафика'),
+(15, '/home/michael/projects/samgtu3/backend/articles/networks-03.html', 'text/html', 3, 'TLS, сертификаты и защищённые каналы'),
+(16, '/home/michael/projects/samgtu3/backend/articles/networks-04.html', 'text/html', 3, 'Файрволы, сегментация и беспроводные сети'),
+(17, '/home/michael/projects/samgtu3/backend/articles/networks-05.html', 'text/html', 3, 'DDoS, IDS/IPS и безопасность периметра'),
+(18, '/home/michael/projects/samgtu3/backend/articles/cloud-01.html', 'text/html', 3, 'IAM: пользователи, роли и политики'),
+(19, '/home/michael/projects/samgtu3/backend/articles/cloud-02.html', 'text/html', 3, 'Объектные хранилища и публичный доступ'),
+(20, '/home/michael/projects/samgtu3/backend/articles/cloud-03.html', 'text/html', 3, 'Сети и виртуальные машины в облаке'),
+(21, '/home/michael/projects/samgtu3/backend/articles/cloud-04.html', 'text/html', 3, 'Аудит, бюджет и защита аккаунта'),
+(22, '/home/michael/projects/samgtu3/backend/articles/cloud-05.html', 'text/html', 3, 'Серверless и цепочка поставок в облаке'),
+(23, '/home/michael/projects/samgtu3/backend/articles/kubernetes-01.html', 'text/html', 3, 'RBAC и аутентификация в кластере'),
+(24, '/home/michael/projects/samgtu3/backend/articles/kubernetes-02.html', 'text/html', 3, 'SecurityContext и политики подов'),
+(25, '/home/michael/projects/samgtu3/backend/articles/kubernetes-03.html', 'text/html', 3, 'Секреты и шифрование в кластере'),
+(26, '/home/michael/projects/samgtu3/backend/articles/kubernetes-04.html', 'text/html', 3, 'Сетевая изоляция и Ingress'),
+(27, '/home/michael/projects/samgtu3/backend/articles/kubernetes-05.html', 'text/html', 3, 'Admission control и безопасный CI/CD'),
+(28, '/home/michael/projects/samgtu3/backend/articles/databases-01.html', 'text/html', 3, 'SQL-инъекции и защита от них'),
+(29, '/home/michael/projects/samgtu3/backend/articles/databases-02.html', 'text/html', 3, 'Пользователи БД и минимальные привилегии'),
+(30, '/home/michael/projects/samgtu3/backend/articles/databases-03.html', 'text/html', 3, 'Шифрование данных и защита бэкапов'),
+(31, '/home/michael/projects/samgtu3/backend/articles/databases-04.html', 'text/html', 3, 'Аудит, безопасная конфигурация и сетевой доступ'),
+(32, '/home/michael/projects/samgtu3/backend/articles/databases-05.html', 'text/html', 3, 'RLS, хранимые процедуры и инциденты'),
+(33, '/home/michael/projects/samgtu3/backend/articles/cryptography-01.html', 'text/html', 3, 'Хэширование и хранение паролей'),
+(34, '/home/michael/projects/samgtu3/backend/articles/cryptography-02.html', 'text/html', 3, 'Симметричное шифрование и режимы работы'),
+(35, '/home/michael/projects/samgtu3/backend/articles/cryptography-03.html', 'text/html', 3, 'Асимметричная криптография, RSA и ECC'),
+(36, '/home/michael/projects/samgtu3/backend/articles/cryptography-04.html', 'text/html', 3, 'MAC, HMAC, подписи и длины сообщений'),
+(37, '/home/michael/projects/samgtu3/backend/articles/cryptography-05.html', 'text/html', 3, 'PKI, сертификаты и управление ключами')
+ON CONFLICT (id) DO NOTHING;

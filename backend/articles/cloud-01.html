@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IAM: пользователи, роли и политики</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>IAM: пользователи, роли и политики</h1>
+    <div class="meta">Направление: облака · Время чтения: ~3 мин</div>
+  </header>
+  <p>В облаке права доступа (IAM) часто важнее файрволов: ошибка в политике открывает весь проект весь миру.</p>
+  
+  <section>
+    <h2>1. Root-аккаунт облака</h2>
+    <p class="question">Контрольный вопрос уровня: Почему нельзя использовать корневой (root) аккаунт облачного провайдера для повседневных задач?</p>
+    <p>Корневой аккаунт облака имеет неограниченную власть, включая управление биллингом и удаление всех ресурсов, и его нельзя ограничить обычными IAM-политиками. Его держат закрытым, с сильным паролем и MFA только для критичных операций, а работают под отдельными IAM-ролями.</p>
+    <pre><code>Включите MFA на root и заблокируйте создание ключей root.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Политика Least Privilege</h2>
+    <p class="question">Контрольный вопрос уровня: Что означает принцип наименьших привилегий (least privilege) при написании IAM-политик?</p>
+    <p>Субъект получает только те действия над конкретными ресурсами, которые нужны для его задачи. Вместо Action: &#34;*&#34; на Resource: &#34;*&#34; перечисляют точные разрешённые действия, например только чтение одного S3-бакета.</p>
+    <pre><code>{&#34;Effect&#34;:&#34;Allow&#34;,&#34;Action&#34;:[&#34;s3:GetObject&#34;],&#34;Resource&#34;:&#34;arn:.../backup/*&#34;}</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Wildcard в IAM</h2>
+    <p class="question">Контрольный вопрос уровня: Чем опасна конструкция Action=&#34;*&#34; Resource=&#34;*&#34; в IAM-политике сервисного аккаунта?</p>
+    <p>Политика с полными звёздочками даёт сервисному аккаунту права суперадминистратора. Угон одного ключа приложения или уязвимость RCE в сервисе превращается в полную компрометацию всего облачного аккаунта.</p>
+    <pre><code>Используйте IAM Access Analyzer или Policy Simulator для проверки.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Роли вместо ключей</h2>
+    <p class="question">Контрольный вопрос уровня: Почему выдача IAM-ролей сервисам безопаснее, чем создание долгоживущих Access Key и Secret Key?</p>
+    <p>IAM-роль выдаёт временные учётные данные с коротким сроком жизни, которые автоматически ротируются и не нужно хранить в коде. Утёкший долгоживущий ключ работает месяцами, пока его не отзовут вручную.</p>
+    <pre><code>Экземпляр ВМ использует Instance Profile / Service Account вместо файла ключей.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Общий ключ доступа</h2>
+    <p class="question">Контрольный вопрос уровня: Какие риски несёт хранение AWS/YC Access Key в репозитории Git, даже в закрытом?</p>
+    <p>Ключи в git сохраняются в истории коммитов навсегда и доступны всем участникам репозитория и инструментам CI. Боты сканируют репозитории 24/7 и крадут облачные ключи за минуты, поднимая майнеры на счёт жертвы. Нужна отзывчивость ключа, очистка истории и vault.</p>
+    <pre><code>Проверка истории: git log -p -S &#39;AKIA&#39;</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. MFA для привилегированных</h2>
+    <p class="question">Контрольный вопрос уровня: Почему для административных операций в облаке включают требование MFA на уровне политики?</p>
+    <p>Политика с Condition Bool aws:MultiFactorAuthPresent=false Deny запрещает опасные действия без активного фактора MFA в текущей сессии. Даже похищенная сессия или пароль без MFA не сможет удалить инфраструктуру.</p>
+    <pre><code>Deny с условием MultiFactorAuthPresent=false для разрушительных действий.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

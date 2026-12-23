@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сетевая изоляция и Ingress</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Сетевая изоляция и Ingress</h1>
+    <div class="meta">Направление: kubernetes · Время чтения: ~3 мин</div>
+  </header>
+  <p>По умолчанию в Kubernetes все поды могут ходить друг к другу. Это нужно менять NetworkPolicy и политиками меша.</p>
+  
+  <section>
+    <h2>1. NetworkPolicy default deny</h2>
+    <p class="question">Контрольный вопрос уровня: Как написать NetworkPolicy, которая по умолчанию запрещает весь входящий и исходящий трафик в namespace?</p>
+    <p>NetworkPolicy с podSelector: {} (применяется ко всем подам), policyTypes: [Ingress, Egress] и пустыми ingress: [] / egress: [] создаёт изоляцию по умолчанию. Затем точечно разрешают нужные потоки через дополнительные NetworkPolicy.</p>
+    <pre><code>kind: NetworkPolicy
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Плагин CNI</h2>
+    <p class="question">Контрольный вопрос уровня: Будет ли NetworkPolicy работать в кластере с CNI-плагином, который не поддерживает сетевые политики?</p>
+    <p>Нет: сетевые политики в Kubernetes реализует CNI-плагин (Calico, Cilium, Antrea), а не сам kubelet. Например, стандартный bridge/Flannel без дополнительных модулей политики не применяет — манифесты создаются, но трафик не блокируется.</p>
+    <pre><code>Выбирайте CNI с поддержкой NetworkPolicy (Cilium, Calico).</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Ограничение Egress</h2>
+    <p class="question">Контрольный вопрос уровня: Какие риски у пода без ограничения исходящего (egress) трафика при компрометации контейнера?</p>
+    <p>Процесс сможет отправлять данные наружу, общаться с командным центром C2, сканировать внутреннюю сеть кластера и ходить в metadata-сервис облака (169.254.169.254). Egress NetworkPolicy ограничивает куда разрешено устанавливать соединения.</p>
+    <pre><code>Ограничить egress в namespace только DNS (kube-system:53) и нужными сервисами.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Ingress контроллер</h2>
+    <p class="question">Контрольный вопрос уровня: Какие настройки безопасности нужны для Ingress-контроллера, который принимает внешний трафик в кластер?</p>
+    <p>Включать TLS с минимум TLS 1.2/1.3, включить rate limiting и лимиты размера тела запроса (proxy-body-size) от переполнения, закрыть дефолтный backend и панель управления контроллера от публичного доступа, не передавать внутренние служебные заголовки наружу.</p>
+    <pre><code>nginx.ingress.kubernetes.io/proxy-body-size: &#34;10m&#34;</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Service account токены в metadata</h2>
+    <p class="question">Контрольный вопрос уровня: Как ограничить поды от обращения к адресам metadata облачного провайдера в Kubernetes?</p>
+    <p>Для узлов можно ограничить iptables/egress правилами доступ к 169.254.169.254:32768 (для AWS) или открыть только для CNI-агента, а также применять Cilium/Calico egress policies с запретом link-local диапазона.</p>
+    <pre><code>CiliumNetworkPolicy toCIDR отсекает 169.254.169.254/32.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. mTLS в Service Mesh</h2>
+    <p class="question">Контрольный вопрос уровня: Как mTLS в Istio или Linkerd повышает безопасность коммуникаций между микросервисами?</p>
+    <p>Sidecar-прокси автоматически шифруют трафик между подами и проверяют взаимные сертификаты (mTLS), а политики авторизации (AuthorizationPolicy) задают, какой конкретно сервис имеет право вызывать другой и какие методы HTTP.</p>
+    <pre><code>PeerAuthentication mode: STRICT.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

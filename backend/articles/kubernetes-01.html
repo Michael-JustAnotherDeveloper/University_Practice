@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RBAC и аутентификация в кластере</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>RBAC и аутентификация в кластере</h1>
+    <div class="meta">Направление: kubernetes · Время чтения: ~3 мин</div>
+  </header>
+  <p>Kubernetes API — сердце кластера. Без строгих прав RBAC любой сервис с токеном сможет забрать всё.</p>
+  
+  <section>
+    <h2>1. RBAC базовые сущности</h2>
+    <p class="question">Контрольный вопрос уровня: Какие ресурсы RBAC существуют в Kubernetes и чем ClusterRole отличается от Role?</p>
+    <p>Role и RoleBinding действуют в пределах одного namespace, а ClusterRole и ClusterRoleBinding — на весь кластер. ClusterRoleBinding к ClusterRole даёт права в каждом namespace, поэтому её использование для разработчиков опасно.</p>
+    <pre><code>kubectl get role,rolebinding,clusterrolebinding -A</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. admin ClusterRoleBinding</h2>
+    <p class="question">Контрольный вопрос уровня: Почему привязка RoleBinding к ClusterRole admin (system:admin) часто опасна?</p>
+    <p>Встроенная ClusterRole admin даёт полный контроль над ресурсами в namespace, включая создание секретов и pod-манифестов с опасными правами. Если ещё и к ClusterRoleBinding — пользователь становится полноценным админом всего кластера.</p>
+    <pre><code>Создавайте узкие Role с verbs: get, list, create только для нужных ресурсов.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. serviceAccountToken</h2>
+    <p class="question">Контрольный вопрос уровня: Как в современных версиях Kubernetes работают токены ServiceAccount и зачем включён BoundServiceAccountTokenVolume?</p>
+    <p>Сейчас токены создаются через TokenRequest API с ограниченным сроком жизни и привязкой к поду, а Kubernetes автоматически монтирует их в под. Старые бессрочные секреты-токены не должны оставаться без нужды — при утечке пода токен работает вечно.</p>
+    <pre><code>kubectl create token my-sa --duration=1h</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. automountServiceAccountToken</h2>
+    <p class="question">Контрольный вопрос уровня: Как отключить автоматическую монтировку токена ServiceAccount в поды, которым Kubernetes API не нужен?</p>
+    <p>Установите automountServiceAccountToken: false в манифесте Pod или в ServiceAccount. Тогда взломавший приложение не найдёт в /var/run/secrets/kubernetes.io/serviceaccount токен для обращения к API кластера.</p>
+    <pre><code>spec: automountServiceAccountToken: false</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. kubeconfig защита</h2>
+    <p class="question">Контрольный вопрос уровня: Почему файл kubeconfig от кластера prod нужно считать секретом и какие права на нём ставить?</p>
+    <p>kubeconfig содержит сертификаты, ключи или токены с правами пользователя к API-серверу. Любой человек с этим файлом сможет управлять кластером со своей машины. Права должны быть 600, доступ только владельцу, а лучше короткоживущие сертификаты через OIDC.</p>
+    <pre><code>chmod 600 ~/.kube/config</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Агрегация ролей</h2>
+    <p class="question">Контрольный вопрос уровня: Как работает агрегация меток в ClusterRole (aggregationRule) и как можно случайно расширить права?</p>
+    <p>Kubernetes объединяет rules ClusterRole из всех ClusterRole с совпадающими метками aggregationRule. Если разработчик сможет создавать ClusterRole и поставит метку admin aggregation label, он незаметно допишет свои правила в admin роль.</p>
+    <pre><code>Не давайте права на создание ClusterRole без проверки admission-политикой.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

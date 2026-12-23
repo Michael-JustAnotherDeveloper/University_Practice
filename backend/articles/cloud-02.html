@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Объектные хранилища и публичный доступ</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Объектные хранилища и публичный доступ</h1>
+    <div class="meta">Направление: облака · Время чтения: ~3 мин</div>
+  </header>
+  <p>Открытые публичные бакеты S3 — одна из самых массовых причин утечек персональных данных и бэкапов.</p>
+  
+  <section>
+    <h2>1. Публичный бакет</h2>
+    <p class="question">Контрольный вопрос уровня: Как случайно открыть публичный доступ к бакету S3 и какие настройки блокируют это на уровне аккаунта?</p>
+    <p>Бакет становится публичным через Bucket Policy с Principal: &#34;*&#34; или ACL public-read. Защита на уровне всего аккаунта — S3 Block Public Access, которая запрещает применять публичные ACL и политики, игнорируя человеческую ошибку.</p>
+    <pre><code>Включите все 4 опции Block Public Access в настройках S3.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Bucket Policy vs ACL</h2>
+    <p class="question">Контрольный вопрос уровня: В чём разница между управлением доступом к бакету через Bucket Policy и через ACL?</p>
+    <p>Bucket Policy — декларативная политика JSON на ресурс с условиями по IP, шифрованию и Principal. ACL — старый механизм прав на отдельные объекты и бакеты. В современных практиках рекомендуют Object Ownership = Bucket owner enforced с отключёнными ACL.</p>
+    <pre><code>ACL отключены: ObjectOwnership = BucketOwnerEnforced.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Presigned URL</h2>
+    <p class="question">Контрольный вопрос уровня: Как presigned URL позволяет отдать файл пользователю без публичного бакета и от чего защищает?</p>
+    <p>Presigned URL содержит подпись доступа и ограниченное время жизни: пользователь скачивает конкретный объект по прямой ссылке до истечения срока, а сам бакет остаётся закрытым. Нельзя делать presigned URL со слишком большим сроком жизни.</p>
+    <pre><code>Срок жизни presigned URL лучше ограничивать минутами.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Шифрование объектов</h2>
+    <p class="question">Контрольный вопрос уровня: Чем SSE-S3 отличается от SSE-KMS при серверном шифровании объектов?</p>
+    <p>SSE-S3 шифрует объекты ключами провайдера без дополнительного контроля над ними. SSE-KMS использует ключи KMS с собственными политиками доступа, аудитом использования каждого ключа и возможностью отзыва прав расшифровки отдельных ролей.</p>
+    <pre><code>Укажите bucket default encryption aws:kms с ключом KMS.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Логирование доступа</h2>
+    <p class="question">Контрольный вопрос уровня: Какие журналы аудита облака помогают обнаружить, кто скачивал объекты из бакета?</p>
+    <p>S3 Server Access Logging и CloudTrail (S3 data events: GetObject, PutObject, DeleteObject) записывают IP, роль, время и ключ объекта. Без включения data events в CloudTrail операции чтения объектов могут не попадать в общий лог по умолчанию.</p>
+    <pre><code>CloudTrail + CloudWatch / SIEM алерт на массовый GetObject.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Метки и классификация</h2>
+    <p class="question">Контрольный вопрос уровня: Зачем маркировать данные (data classification) и включать S3 Inventory или Macie для обнаружения чувствительных данных?</p>
+    <p>Облачные сканеры (Amazon Macie и аналоги) автоматически находят персональные данные, номера карт и секреты в объектах бакетов. Это позволяет выявить бакеты с незащищёнными персональными данными до того, как их откроют наружу.</p>
+    <pre><code>Включить автоматическое сканирование чувствительных данных.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

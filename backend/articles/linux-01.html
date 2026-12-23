@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пользователи и права доступа</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Пользователи и права доступа</h1>
+    <div class="meta">Направление: linux · Время чтения: ~3 мин</div>
+  </header>
+  <p>Фундамент безопасности в Linux — модель пользователей, групп и прав доступа к файлам. Ошибки в правах — частая причина компрометации серверов.</p>
+  
+  <section>
+    <h2>1. Просмотр прав файла</h2>
+    <p class="question">Контрольный вопрос уровня: Какой командой посмотреть права доступа и владельца файла в Linux?</p>
+    <p>Команда ls -l показывает тип файла, права доступа в символьной записи, владельца, группу, размер и дату изменения. Например, -rw-r----- означает, что владелец читает и пишет, группа только читает, остальные не имеют прав.</p>
+    <pre><code>ls -l /etc/passwd</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Изменение прав chmod</h2>
+    <p class="question">Контрольный вопрос уровня: Что означают права 755 и 644 при вызове chmod и чем они отличаются?</p>
+    <p>Цифры задают права владельца, группы и остальных: 4 чтение, 2 запись, 1 выполнение. 755 — владелец rwx, остальные r-x (типично для каталогов и скриптов), 644 — владелец rw, остальные r (типично для файлов).</p>
+    <pre><code>chmod 644 config.ini; chmod 755 run.sh</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Изменение владельца chown</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего используются команды chown и chgrp в Linux?</p>
+    <p>chown меняет владельца (и при двоеточии группу) файла или каталога, chgrp меняет только группу. Правильные владельцы не дают посторонним процессам перезаписывать конфигурацию или данные.</p>
+    <pre><code>sudo chown root:www-data /var/www/site.conf</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Работа от root</h2>
+    <p class="question">Контрольный вопрос уровня: Почему нельзя работать постоянно под пользователем root и какие права ему доверять?</p>
+    <p>root имеет полный доступ ко всей системе и обходит проверки прав: одна ошибка в команде или вредоносный скрипт уничтожит или украдёт всё. Работать нужно под обычным пользователем, повышая привилегии через sudo только для конкретной задачи.</p>
+    <pre><code>sudo -u www-data id — выполнить команду от имени сервисного пользователя.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Конфиденциальность SSH-ключей</h2>
+    <p class="question">Контрольный вопрос уровня: Какие права должны быть у приватного ключа ~/.ssh/id_ed25519 и каталога ~/.ssh?</p>
+    <p>Приватный ключ должен быть доступен только владельцу: права 600 (или 400), каталог ~/.ssh — 700, файл authorized_keys — 600. SSH-клиент и sshd отказываются использовать слишком открытый ключ из-за риска кражи.</p>
+    <pre><code>chmod 700 ~/.ssh &amp;&amp; chmod 600 ~/.ssh/id_ed25519</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Права на /etc/shadow</h2>
+    <p class="question">Контрольный вопрос уровня: Какие права доступа должны быть у файла /etc/shadow и почему?</p>
+    <p>/etc/shadow хранит хэши паролей пользователей и должен принадлежать root с группой shadow и правами 640 (или 600). Чтение этого файла любым пользователем позволит офлайн перебрать пароли.</p>
+    <pre><code>ls -l /etc/shadow; sudo chmod 640 /etc/shadow</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

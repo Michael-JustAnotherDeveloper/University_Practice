@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admission control и безопасный CI/CD</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Admission control и безопасный CI/CD</h1>
+    <div class="meta">Направление: kubernetes · Время чтения: ~3 мин</div>
+  </header>
+  <p>Как проверять манифесты до применения и строить защищённую цепочку доставки в кластер.</p>
+  
+  <section>
+    <h2>1. Admission webhooks</h2>
+    <p class="question">Контрольный вопрос уровня: Чем ValidatingAdmissionWebhook отличается от MutatingAdmissionWebhook и что общего у них в плане безопасности?</p>
+    <p>Mutating webhook может изменять объект до сохранения (например, добавлять лейблы или лимиты), а Validating webhook только проверяет объект и разрешает или отклоняет его. Для безопасности важны оба: валидация блокирует небезопасные манифесты на входе в API.</p>
+    <pre><code>Типы: MutatingAdmissionWebhook и ValidatingAdmissionWebhook.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Policy as Code</h2>
+    <p class="question">Контрольный вопрос уровня: Какие инструменты Policy as Code используют для проверки безопасности манифестов Kubernetes?</p>
+    <p>Kyverno и OPA Gatekeeper (OPA с ConstraintTemplate) проверяют декларативные правила: запрет hostPath, запрет latest тегов, обязательные resource limits и runAsNonRoot, разрешение только из доверенного registry.</p>
+    <pre><code>Проверка манифестов локально до commit: conftest или kyverno apply.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Admission failurePolicy</h2>
+    <p class="question">Контрольный вопрос уровня: В чём разница между failurePolicy: Fail и Ignore у ValidatingAdmissionWebhook?</p>
+    <p>При недоступности admission-webhook политика Fail отклоняет новые манифесты (безопаснее для критических проверок, но рискует заблокировать работу кластера), а Ignore пропускает манифесты без проверки (доступнее, но небезопасно при политиках безопасности). Для проверок безопасности рекомендуют Fail с исключением для системного namespace.</p>
+    <pre><code>failurePolicy: Fail с namespaceSelector, исключающим kube-system.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. ResourceQuotas</h2>
+    <p class="question">Контрольный вопрос уровня: Как ResourceQuota и LimitRange защищают кластер от исчерпания ресурсов узлов одним namespace?</p>
+    <p>ResourceQuota задаёт лимиты суммарного CPU, памяти, количества подов и PVC на namespace, а LimitRange задаёт лимиты и requests по умолчанию для каждого пода/контейнера. Без них злоумышленник с правами деплоя сможет вызвать OOM на узлах кластера.</p>
+    <pre><code>kubectl get resourcequota -n prod</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Kube-bench</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего используется инструмент kube-bench и на какой стандарт он опирается?</p>
+    <p>kube-bench проверяет конфигурацию кластера (мастер-ноды, etcd, kubelet, политики RBAC) на соответствие рекомендациям CIS Kubernetes Benchmark. Он показывает конкретные проверки PASS/FAIL/WARN, например открытый порт kubelet 10255 или слабые аргументы API-сервера.</p>
+    <pre><code>kube-bench run --targets node</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Kubelet порт и anon auth</h2>
+    <p class="question">Контрольный вопрос уровня: Почему опасен открытый HTTP-порт kubelet 10255 (read-only) и анонимная аутентификация на kubelet?</p>
+    <p>Старый порт read-only (10255) без аутентификации позволял любому в сети получать список подов, метрики и в некоторых случаях обходить лимиты. Kubelet должен работать только по HTTPS с аутентификацией и авторизацией webhook (--authorization-mode=Webhook).</p>
+    <pre><code>Проверить /healthz и флаги --anonymous-auth=false.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

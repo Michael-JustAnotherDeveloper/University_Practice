@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Шифрование, бэкапы и изоляция</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Шифрование, бэкапы и изоляция</h1>
+    <div class="meta">Направление: linux · Время чтения: ~3 мин</div>
+  </header>
+  <p>Продвинутая защита: LUKS, шифрование бэкапов, systemd sandboxing и минимизация поверхности ядра.</p>
+  
+  <section>
+    <h2>1. LUKS шифрование диска</h2>
+    <p class="question">Контрольный вопрос уровня: Как шифрование диска LUKS защищает данные и от каких угроз оно не защищает?</p>
+    <p>LUKS шифрует блочное устройство на диске и требует ключевую фразу или ключ-файл при монтировании. Оно защищает от кражи или снятия диска, но после расшифровки и монтирования работающего сервера не мешает чтению файлов вредоносной программой с правами root.</p>
+    <pre><code>sudo cryptsetup luksOpen /dev/sdb1 cryptdata</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. GPG шифрование файлов</h2>
+    <p class="question">Контрольный вопрос уровня: Как передать конфиденциальный архив в зашифрованном виде, используя GPG с публичным ключом получателя?</p>
+    <p>Асимметричное шифрование gpg --encrypt --recipient email@domain --output archive.gpg archive.tar.gz позволяет зашифровать файл публичным ключом получателя: расшифровать его сможет только владелец приватного ключа.</p>
+    <pre><code>gpg --recipient user@example.com -e secret.tar.gz</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Безопасное удаление</h2>
+    <p class="question">Контрольный вопрос уровня: Почему обычная команда rm не гарантирует невосстановимость удалённого файла и что делать вместо этого?</p>
+    <p>rm удаляет лишь ссылку (запись в ФС), а данные остаются на диске до перезаписи и восстанавливаются утилитами. Для отдельных файлов применяют shred (для HDD, на SSD с wear leveling менее надёжно) или полнодисковое шифрование заранее.</p>
+    <pre><code>shred -u secret.txt (на SSD надёжнее шифрование диска LUKS)</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Systemd песочница</h2>
+    <p class="question">Контрольный вопрос уровня: Какие директивы systemd-юнита ограничивают привилегии сервиса, например NoNewPrivileges и ProtectSystem?</p>
+    <p>В секции [Service] директивы NoNewPrivileges=yes запрещают получение новых привилегий, ProtectSystem=strict делает ФС доступной только на чтение, ProtectHome=yes скрывает домашние каталоги, PrivateTmp=yes изолирует /tmp, а User= задаёт непривилегированного пользователя.</p>
+    <pre><code>sudo systemd-analyze security myapp.service</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Kernel hardening sysctl</h2>
+    <p class="question">Контрольный вопрос уровня: Какие параметры sysctl помогают защитить Linux от сетевых атак и перенаправления пакетов?</p>
+    <p>net.ipv4.conf.all.rp_filter=1 включает проверку обратного пути пакетов, net.ipv4.conf.all.accept_redirects=0 отклоняет ICMP-редиректы, kernel.randomize_va_space=2 включает ASLR, fs.suid_dumpable=0 запрещает дампы ядра от SUID-программ.</p>
+    <pre><code>sysctl net.ipv4.conf.all.rp_filter</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. chroot и namespaces</h2>
+    <p class="question">Контрольный вопрос уровня: Чем изоляция процесса через chroot отличается от Linux namespaces и почему chroot не считается полноценной песочницей безопасности?</p>
+    <p>chroot меняет только корневой каталог для процесса, но не изолирует сеть, PID, пользователей или системные вызовы — процесс с root внутри chroot может выбраться из него. Namespaces (PID, user, net, mount) создают изолированные представления ресурсов и лежат в основе контейнеров.</p>
+    <pre><code>unshare --user --map-root-user --mount bash</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

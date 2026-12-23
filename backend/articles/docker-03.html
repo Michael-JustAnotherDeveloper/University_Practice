@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Секреты, переменные окружения и сети</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Секреты, переменные окружения и сети</h1>
+    <div class="meta">Направление: docker · Время чтения: ~3 мин</div>
+  </header>
+  <p>Как передавать пароли без утечек, почему environment утекает в inspect и как изолировать контейнерные сети.</p>
+  
+  <section>
+    <h2>1. Утечка через ENV</h2>
+    <p class="question">Контрольный вопрос уровня: Почему передавать пароль БД через -e PASSWORD=... в Dockerfile опасно, а что лучше?</p>
+    <p>Значения ENV хранятся в метаданных образа и видны через docker inspect, docker history и в /proc/&lt;pid&gt;/environ любому, кто читает информацию о процессе. Лучше монтировать секреты как файлы (Docker secrets) или использовать менеджер секретов.</p>
+    <pre><code>docker secret create db_password ./db_pass.txt</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. docker-compose секреты</h2>
+    <p class="question">Контрольный вопрос уровня: Как в Docker Compose передавать секреты контейнеру без хранения их в git-репозитории?</p>
+    <p>Используют секцию secrets, ссылающуюся на локальный файл вне репозитория, и вешают volume/secret в контейнер, а путь к файлу передают через переменную окружения *_FILE. Сам файл с секретами добавляют в .gitignore.</p>
+    <pre><code>secrets:
+  db_pass:
+    file: ./secrets/db_password.txt</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. User-defined bridge</h2>
+    <p class="question">Контрольный вопрос уровня: Зачем создавать отдельную user-defined bridge сеть для контейнеров приложения вместо default bridge?</p>
+    <p>В пользовательских bridge-сетях работает встроенный DNS по имени контейнера и есть изоляция по умолчанию. Можно разделить фронтенд и бэкенд на разные сети и настроить --internal, чтобы контейнеры с БД вообще не имели выхода в интернет.</p>
+    <pre><code>docker network create --internal backend_net</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Монтирование docker.sock</h2>
+    <p class="question">Контрольный вопрос уровня: Почему монтирование /var/run/docker.sock внутрь контейнера считается критической уязвимостью?</p>
+    <p>Доступ к сокету Docker API эквивалентен полному контролю над демоном Docker на хосте. Из контейнера можно создать новый привилегированный контейнер и смонтировать в него корень хоста — мгновенный выход на хост с правами root.</p>
+    <pre><code>Никогда не монтируйте docker.sock в веб-приложения.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Монтирование хостовых каталогов</h2>
+    <p class="question">Контрольный вопрос уровня: Какие риски несёт bind mount важных каталогов хоста, например / или /etc, в контейнер?</p>
+    <p>Bind mount даёт контейнеру прямой доступ к файловой системе хоста. Запись в /etc/cron.d или ~/.ssh/authorized_keys хоста сразу даёт атакующему исполнение кода на хосте. Монтировать можно только узкие подкаталоги с минимальными правами и флагом ro.</p>
+    <pre><code>docker run -v /srv/app/uploads:/app/data:ro myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Внутренние порты БД</h2>
+    <p class="question">Контрольный вопрос уровня: Должен ли контейнер с PostgreSQL публиковать порт наружу через ports в docker-compose, если к нему ходит только backend?</p>
+    <p>Нет. Внутри одной docker-сети сервисы достигают БД по имени сервиса и внутреннему порту без публикации. Секция ports пробрасывает порт на хост, делая базу доступной сети или интернету.</p>
+    <pre><code>В compose для db убирайте ports и оставляйте только expose.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

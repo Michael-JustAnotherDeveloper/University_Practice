@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пользователи БД и минимальные привилегии</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Пользователи БД и минимальные привилегии</h1>
+    <div class="meta">Направление: базы данных · Время чтения: ~3 мин</div>
+  </header>
+  <p>Учётные записи приложения в базе часто обладают лишними правами, превращая малую уязвимость в потерю всех таблиц.</p>
+  
+  <section>
+    <h2>1. Роль приложения</h2>
+    <p class="question">Контрольный вопрос уровня: Какие привилегии должны быть у пользователя БД, от имени которого работает веб-приложение?</p>
+    <p>Приложению обычно нужны только SELECT, INSERT, UPDATE, DELETE на конкретные таблицы (или хранимые процедуры). Прав администратора, SUPER, FILE, DROP баз и создания пользователей у роли приложения быть не должно — иначе SQLi сразу читает файлы сервера или удаляет схему.</p>
+    <pre><code>CREATE ROLE app_user LOGIN PASSWORD &#39;...&#39;; GRANT SELECT, INSERT, UPDATE ON ... TO app_user;</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. PostgreSQL SUPERUSER</h2>
+    <p class="question">Контрольный вопрос уровня: Почему роль SUPERUSER в PostgreSQL опасна даже для бэкапных или административных скриптов приложения?</p>
+    <p>SUPERUSER обходит все проверки прав, включая RLS и права на файлы (pg_read_server_files), и позволяет выполнять небезопасные системные функции. Отдельные админские действия должны выполняться вручную под DBA, а не из веб-контейнера.</p>
+    <pre><code>SET ROLE для временных операций вместо постоянного superuser.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. PUBLIC права</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое псевдороль PUBLIC в PostgreSQL и почему её права по умолчанию требуют внимания?</p>
+    <p>PUBLIC — это все роли сразу: права, выданные PUBLIC, получает любой пользователь базы. По умолчанию PUBLIC получает CREATE на схему public (в старых версиях) или USAGE. Рекомендуется REVOKE CREATE ON SCHEMA public FROM PUBLIC.</p>
+    <pre><code>REVOKE ALL ON SCHEMA public FROM PUBLIC;</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Поиск файлов через БД</h2>
+    <p class="question">Контрольный вопрос уровня: Как через функции СУБД и права FILE / xp_cmdshell злоумышленники читают файлы ОС и выполняют команды?</p>
+    <p>В MySQL права FILE позволяют LOAD_FILE(&#39;/etc/passwd&#39;) и INTO OUTFILE, в MS SQL Server xp_cmdshell запускает команды ОС. Эти привилегии выдаются только администраторам сервера и должны быть отключены для ролей приложения.</p>
+    <pre><code>mysql: проверка SHOW GRANTS — не должно быть FILE privilege.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Отдельный пользователь миграций</h2>
+    <p class="question">Контрольный вопрос уровня: Почему для наката миграций схемы полезно иметь отдельную учётную запись от основного приложения?</p>
+    <p>Миграциям нужны права DDL (CREATE TABLE, ALTER, DROP INDEX), которые не нужны в рантайме. Разделение учётки миграций и учётки рантайма позволяет дать рантайму только DML-права и защитить схему от разрушительного запроса.</p>
+    <pre><code>В CI выдаётся migrate_user, в env приложения — runtime_user.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. pg_hba.conf</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего нужен файл pg_hba.conf в PostgreSQL и как он защищает подключения к БД?</p>
+    <p>pg_hba.conf (Host-Based Authentication) задаёт, каким хостам, пользователям, базам и методам аутентификации разрешено подключаться. Пример безопасной строки: hostssl mydb appuser 10.0.1.0/24 scram-sha-256 — шифрование и стойкое хэширование пароля, без trust.</p>
+    <pre><code>Запретить method trust для всех сетевых подключений.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

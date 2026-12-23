@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RLS, хранимые процедуры и инциденты</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>RLS, хранимые процедуры и инциденты</h1>
+    <div class="meta">Направление: базы данных · Время чтения: ~3 мин</div>
+  </header>
+  <p>Многоуровневая защита данных: row-level security, защита от search_path атак и восстановление.</p>
+  
+  <section>
+    <h2>1. Row-Level Security</h2>
+    <p class="question">Контрольный вопрос уровня: Как работает механизм Row-Level Security (RLS) в PostgreSQL и какую задачу многопользовательских приложений он решает?</p>
+    <p>RLS применяет политики фильтрации строк на уровне самой БД по выражению USING, например tenant_id = current_setting(&#39;app.tenant_id&#39;)::int. Даже если разработчик забудет WHERE tenant_id в запросе приложения, база сама не вернёт чужие строки.</p>
+    <pre><code>ALTER TABLE orders ENABLE ROW LEVEL SECURITY; CREATE POLICY ...</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. FORCE RLS</h2>
+    <p class="question">Контрольный вопрос уровня: Чем важен параметр FORCE ROW LEVEL SECURITY при работе под владельцем таблицы?</p>
+    <p>По умолчанию RLS не применяется к владельцу таблицы (table owner) и суперпользователю. Команда ALTER TABLE t FORCE ROW LEVEL SECURITY включает проверку политик даже для владельца таблицы, закрывая типичный пробел при проверках.</p>
+    <pre><code>Администраторы с BYPASSRLS должны быть только у ролей обслуживания.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. search_path инъекция</h2>
+    <p class="question">Контрольный вопрос уровня: Чем опасна функция SECURITY DEFINER с открытым search_path в PostgreSQL и как это эксплуатируется?</p>
+    <p>Функция SECURITY DEFINER выполняется с правами её владельца. Если search_path не зафиксирован, атакующий может создать в схеме с правом записи одноимённую функцию или оператор, которую вызовет SECURITY DEFINER функция, и получить права владельца. Защита: SET search_path = pg_catalog, pg_temp и REVOKE EXECUTE FROM PUBLIC.</p>
+    <pre><code>CREATE FUNCTION f() SECURITY DEFINER SET search_path = pg_catalog AS ...</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Хранимые процедуры</h2>
+    <p class="question">Контрольный вопрос уровня: Как хранимые процедуры с SECURITY DEFINER могут уменьшить права приложения и в чём их подвох?</p>
+    <p>Приложению можно запретить прямой UPDATE таблицы балансов и разрешить вызов только процедуры transfer_funds(), которая проверяет инварианты. Подвох: нужно явно отзывать права PUBLIC на все функции (REVOKE EXECUTE ON FUNCTION ... FROM PUBLIC), потому что по умолчанию EXECUTE доступно всем.</p>
+    <pre><code>REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Утечка данных при ошибках</h2>
+    <p class="question">Контрольный вопрос уровня: Почему приложение не должно возвращать пользователю сырые тексты SQL-ошибок из базы данных?</p>
+    <p>Тексты ошибок СУБД раскрывают имена таблиц и колонок, типы данных, SQL-фрагменты и пути к файлам — готовую разведку для SQL-инъекции. Пользователю возвращают общий текст ошибки с кодом, а полный traceback и SQL пишут только в защищённый серверный лог.</p>
+    <pre><code>Наружу HTTP 500: &#39;Internal server error, ref &lt;uuid&gt;&#39;.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. План восстановления БД</h2>
+    <p class="question">Контрольный вопрос уровня: Что проверяют при тестировании Disaster Recovery базы данных и как это связано с защищённостью?</p>
+    <p>Проверяют время и успешность восстановления из бэкапов (RTO/RPO), отсутствие прав у внешних лиц на саму процедуру восстановления, целостность копий. Незашифрованный и никогда не восстанавливаемый бэкап при инциденте не спасает.</p>
+    <pre><code>Регулярный автоматический прогон restore в изолированную среду.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

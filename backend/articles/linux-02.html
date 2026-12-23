@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Учётные записи, sudo и аутентификация</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Учётные записи, sudo и аутентификация</h1>
+    <div class="meta">Направление: linux · Время чтения: ~3 мин</div>
+  </header>
+  <p>Управление привилегиями: sudo, блокировка лишних входов и безопасная настройка SSH.</p>
+  
+  <section>
+    <h2>1. Настройка sudoers</h2>
+    <p class="question">Контрольный вопрос уровня: Как правильно редактировать файл /etc/sudoers и почему нельзя открывать его обычным текстовым редактором напрямую?</p>
+    <p>Для редактирования sudoers используется команда visudo, которая проверяет синтаксис перед сохранением. Ошибка синтаксиса в sudoers заблокирует sudo и лишит администратора возможности повышать привилегии.</p>
+    <pre><code>sudo visudo -f /etc/sudoers.d/deploy</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Ограничение sudo</h2>
+    <p class="question">Контрольный вопрос уровня: Как выдать пользователю право запускать через sudo только конкретную команду без пароля, и чем это опасно?</p>
+    <p>В sudoers указывают NOPASSWD и полный путь к утверждённому скрипту, например deploy ALL=(root) NOPASSWD: /usr/local/bin/reload-web. Опасность в том, что если скрипт можно редактировать пользователю, он получит root: поэтому путь должен принадлежать root и быть недоступным для записи.</p>
+    <pre><code>Никогда не давайте NOPASSWD на shell, vi или python — через них получают root-оболочку.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Отключение root SSH</h2>
+    <p class="question">Контрольный вопрос уровня: Какие настройки в sshd_config повышают безопасность входа по SSH на сервер?</p>
+    <p>В sshd_config задают PermitRootLogin no (запрет входа под root), PasswordAuthentication no (только ключи), AllowUsers для списка администраторов и нестандартный порт по желанию (снижает шум ботов, но не заменяет защиту). После правки перезапускают sshd.</p>
+    <pre><code>sudo sshd -t — проверка конфигурации перед перезапуском.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Перебор SSH паролей</h2>
+    <p class="question">Контрольный вопрос уровня: Как защитить Linux-сервер от брутфорса паролей по SSH и где смотреть логи входов?</p>
+    <p>Отключите вход по паролю в пользу ключей и поставьте fail2ban, который временно банит IP после нескольких неудачных попыток. Логи входов находятся в journalctl -u ssh и /var/log/auth.log (Debian/Ubuntu) или /var/log/secure (RHEL).</p>
+    <pre><code>sudo journalctl -u ssh --since today</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Создание пользователя без shell</h2>
+    <p class="question">Контрольный вопрос уровня: Как создать сервисного системного пользователя без возможности интерактивного входа в shell?</p>
+    <p>Используют useradd --system --shell /usr/sbin/nologin имя. Системный UID и nologin не дают зайти по паролю в терминал, но позволяют демону работать от минимальных привилегий.</p>
+    <pre><code>sudo useradd -r -s /usr/sbin/nologin appuser</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. SUID-биты и риски</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое SUID-бит на исполняемом файле и почему злоумышленники ищут такие файлы?</p>
+    <p>SUID позволяет запускать программу с правами её владельца (часто root). Поиск: find / -perm -4000 -type f. Нестандартные SUID-бинарники или программы, позволяющие запускать shell (vim, find, python), — известный способ повышения привилегий.</p>
+    <pre><code>find / -xdev -perm -4000 -type f 2&gt;/dev/null</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

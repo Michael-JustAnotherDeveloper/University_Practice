@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Аудит, бюджет и защита аккаунта</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Аудит, бюджет и защита аккаунта</h1>
+    <div class="meta">Направление: облака · Время чтения: ~3 мин</div>
+  </header>
+  <p>Как обнаружить компрометацию облачного аккаунта и не получить миллионный счёт за чужой майнинг.</p>
+  
+  <section>
+    <h2>1. Централизованный аудит</h2>
+    <p class="question">Контрольный вопрос уровня: Почему журнал CloudTrail (или аналог аудита API) должен отправляться в отдельный защищённый аккаунт или регион?</p>
+    <p>Если атакующий получит права в аккаунте, он попытается остановить трейл или удалить логи. Хранение логов в изолированном log-archive аккаунте с блокировкой удаления (Object Lock) и включённой валидацией целостности сохраняет улики.</p>
+    <pre><code>Enable log file validation и S3 Object Lock на бакете логов.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. GuardDuty и детекция</h2>
+    <p class="question">Контрольный вопрос уровня: Какие аномалии в облаке ищут системы обнаружения угроз, например Amazon GuardDuty?</p>
+    <p>Подозрительные API-вызовы (попытки отключить CloudTrail, создание политики публичного бакета), криптомайнинговые домены, брутфорс со стороны ВМ, необычные вызовы с чужих IP или подозрительные EC2 инстансы. GuardDuty использует угрозовые списки и ML на потоках VPC Flow Logs и DNS.</p>
+    <pre><code>Включите GuardDuty и подпишите findings в SNS/Slack.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. CloudWatch алерты</h2>
+    <p class="question">Контрольный вопрос уровня: На какие события безопасности стоит настроить алерты в облачном мониторинге?</p>
+    <p>Создание новых IAM-пользователей и ключей, изменение политик доверия ролей, удаление Security Groups, остановка логирования, массовые ListBuckets или GetObject, входы без MFA. Реагирование на такие события должно быть автоматизировано (Lambda реагирует на событие).</p>
+    <pre><code>Метрика/фильтр события: DeleteTrail, StopLogging, AuthorizeSecurityGroupIngress.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. VPC Flow Logs</h2>
+    <p class="question">Контрольный вопрос уровня: Что записывают VPC Flow Logs и чем они полезны для сетевого расследования?</p>
+    <p>VPC Flow Logs фиксируют метаданные сетевых потоков: исходный/целевой IP, порты, протокол, объём байт и статус ACCEPT/REJECT. Они не содержат содержимого пакетов, но помогают увидеть сканирование портов и подключения к чужим IP.</p>
+    <pre><code>Собирайте flow logs в CloudWatch Logs или S3.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Секреты и ротация</h2>
+    <p class="question">Контрольный вопрос уровня: Какие преимущества даёт сервис Secrets Manager / Parameter Store с секретными типами перед вставкой секретов в окружение функции?</p>
+    <p>Секреты хранятся зашифрованными в KMS, с политиками IAM, аудитом и автоматической ротацией без пересборки приложения. Функция получает секрет через API во время выполнения, а доступ к значению логируется.</p>
+    <pre><code>aws secretsmanager get-secret-value --secret-id prod/db</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Бюджетные лимиты</h2>
+    <p class="question">Контрольный вопрос уровня: Как облачные Budgets и квоты помогают смягчить последствия угона аккаунта криптомайнерами?</p>
+    <p>Бюджетные уведомления (Budgets) алертят при резком росте расходов, а сервисные квоты (vCPU quotas) физически ограничивают число виртуальных машин, которые можно запустить в регионе. На скомпрометированном аккаунте атакующий не поднимет тысячу мощных инстансов.</p>
+    <pre><code>Настройте алерт 50%, 80%, 100% бюджета и авто-реакцию.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

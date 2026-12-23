@@ -126,13 +126,16 @@ class UserProgressRepo(Repo):
         return self.text_to_list(exp_answers)
 
     async def unlock_next_level(self, user_id: int, level_id: int):
-        stmt = select(Level.level_num).where(Level.id == level_id)
+        stmt = select(Level.level_num, Level.rid).where(Level.id == level_id)
         res = await self.session.execute(stmt)
-        current_level_num = res.scalar_one_or_none()
-        if not current_level_num:
+        row = res.first()
+        if not row:
             raise LevelNotFound(f"Level num was not found for level_id: {level_id}")
+        current_level_num, current_rid = row
 
-        stmt = select(Level.id).where(Level.level_num == current_level_num + 1)
+        stmt = select(Level.id).where(
+            Level.rid == current_rid, Level.level_num == current_level_num + 1
+        )
         res = await self.session.execute(stmt)
         next_level_id = res.scalar_one_or_none()
         if not next_level_id:

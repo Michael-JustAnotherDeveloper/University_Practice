@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Файрвол, сеть и защита сервисов</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Файрвол, сеть и защита сервисов</h1>
+    <div class="meta">Направление: linux · Время чтения: ~3 мин</div>
+  </header>
+  <p>Сокращаем поверхность атаки: открытые порты, брандмауэр, изоляция сети и защита служб.</p>
+  
+  <section>
+    <h2>1. Просмотр открытых портов</h2>
+    <p class="question">Контрольный вопрос уровня: Какими командами проверить, какие сетевые порты слушает Linux-сервер и какие процессы их открыли?</p>
+    <p>Команды ss -tulnp или lsof -i -P -n показывают TCP/UDP сокеты и связанные процессы. Любой слушающий на 0.0.0.0 порт доступен снаружи, если не закрыт файрволом.</p>
+    <pre><code>sudo ss -tulnp</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. UFW базовая настройка</h2>
+    <p class="question">Контрольный вопрос уровня: Как настроить UFW по принципу default deny incoming, разрешив только SSH, HTTP и HTTPS?</p>
+    <p>В UFW сначала разрешают нужные порты, чтобы не отрезать себе SSH, затем включают политику deny incoming и allow outgoing и активируют файрвол.</p>
+    <pre><code>sudo ufw default deny incoming &amp;&amp; sudo ufw allow 22/tcp &amp;&amp; sudo ufw allow 80,443/tcp &amp;&amp; sudo ufw enable</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. nftables</h2>
+    <p class="question">Контрольный вопрос уровня: Чем nftables отличается от классического iptables и для чего он используется?</p>
+    <p>nftables — современный фреймворк пакетной фильтрации ядра Linux, пришедший на смену iptables. Он объединяет правила IPv4/IPv6/ARP, использует наборы и мапы и унифицирует NAT и фильтрацию. Управляется утилитой nft.</p>
+    <pre><code>sudo nft list ruleset</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Аудит Listening-сервисов</h2>
+    <p class="question">Контрольный вопрос уровня: Как найти службы, которые слушают внешний адрес 0.0.0.0 вместо 127.0.0.1, и почему это важно?</p>
+    <p>ss -tulnp показывает локальный адрес привязки: 127.0.0.1 доступен только с самого сервера, а 0.0.0.0 — из сети. Внутренние базы данных, Redis и панели должны слушать localhost или закрытую сеть, а не публичный интерфейс.</p>
+    <pre><code>sudo ss -ltnp | grep 0.0.0.0</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Fail2ban</h2>
+    <p class="question">Контрольный вопрос уровня: Как работает fail2ban и какие параметры определяют его поведение?</p>
+    <p>fail2ban анализирует логи служб, находит повторные неудачные аутентификации по regex и добавляет IP во временный бан через файрвол. Основные параметры: maxretry (число попыток), findtime (окно поиска) и bantime (длительность бана).</p>
+    <pre><code>sudo fail2ban-client status sshd</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Автообновления безопасности</h2>
+    <p class="question">Контрольный вопрос уровня: Как в Debian/Ubuntu включить автоматическую установку обновлений безопасности?</p>
+    <p>Пакет unattended-upgrades устанавливает патчи безопасности автоматически. Его настраивают через /etc/apt/apt.conf.d/20auto-upgrades, включая периодические APT::Periodic::Update-Package-Lists и Unattended-Upgrade.</p>
+    <pre><code>sudo apt install unattended-upgrades &amp;&amp; sudo dpkg-reconfigure -plow unattended-upgrades</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

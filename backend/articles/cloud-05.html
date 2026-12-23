@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Серверless и цепочка поставок в облаке</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Серверless и цепочка поставок в облаке</h1>
+    <div class="meta">Направление: облака · Время чтения: ~3 мин</div>
+  </header>
+  <p>Безопасность функций Lambda/Functions, образов контейнеров в реестрах облака и политик доверия между сервисами.</p>
+  
+  <section>
+    <h2>1. Lambda execution role</h2>
+    <p class="question">Контрольный вопрос уровня: Какую ошибку чаще всего делают при назначении execution role для облачной функции?</p>
+    <p>Выдают функции одну общую максимальную роль администратора (AdministratorAccess) вместо отдельной минимальной роли для каждой функции. Взлом одной функции позволяет через её временные ключи управлять всей инфраструктурой.</p>
+    <pre><code>Отдельная роль на каждую функцию с доступом только к её очереди и бакету.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Политика доверия роли</h2>
+    <p class="question">Контрольный вопрос уровня: Что проверяет trust policy (AssumeRole policy) у IAM-роли и чем опасен Principal AWS=&#34;*&#34; без условий?</p>
+    <p>Trust policy определяет, кто может принять роль (sts:AssumeRole). Principal &#34;*&#34; без ограничений ExternalId или конкретного аккаунта позволяет любому человеку в облаке принять вашу роль и использовать её ресурсы (confused deputy problem).</p>
+    <pre><code>Для внешних интеграций всегда указывайте Condition StringEquals sts:ExternalId.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Окружение функции</h2>
+    <p class="question">Контрольный вопрос уровня: Почему нельзя полагаться на то, что секреты в переменных окружения serverless-функции никто не увидит?</p>
+    <p>Переменные окружения функции видны всем, у кого есть iam:GetFunctionConfiguration, и сохраняются в отладочных дампах и трейсах. Лучше хранить их в Secrets Manager с шифрованием KMS и получать в рантайме.</p>
+    <pre><code>Отдельное право kms:Decrypt и секретные ссылки.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Container registry</h2>
+    <p class="question">Контрольный вопрос уровня: Как защитить реестр контейнеров (ECR, Yandex Container Registry) от подмены и утечки образов?</p>
+    <p>Запретить публичный доступ, разрешать push только CI-роли, включить сканирование уязвимостей при push (scan on push) и неизменяемость тегов (image tag immutability), чтобы нельзя было перезаписать выпущенный релиз.</p>
+    <pre><code>PutImageTagMutability: IMMUTABLE.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Границы разрешений</h2>
+    <p class="question">Контрольный вопрос уровня: Как permission boundary в IAM отличается от обычной managed policy?</p>
+    <p>Permission boundary — это потолок максимальных прав для IAM-роли или пользователя, даже если другая политика выдаёт больше. Полезно при делегировании разработчикам права создавать роли: они не смогут создать роль с правами выше заданного лимита.</p>
+    <pre><code>Эффективные права = пересечение policies и permissions boundary.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Облачный DR и неизменяемость</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое неизменяемые бэкапы (immutability / WORM) и почему без них ransomware в облаке легко уничтожает резервные копии?</p>
+    <p>WORM (Write Once Read Many) через Object Lock запрещает удалять или перезаписывать объект в течение срока хранения, даже администратору аккаунта. Это гарантирует, что шифровальщик или мстительный взломщик не сотрёт ваши резервные копии перед шантажом.</p>
+    <pre><code>Включите Object Lock в Compliance Mode с retention.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

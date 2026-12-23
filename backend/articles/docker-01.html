@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Образы и базовая гигиена Dockerfile</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Образы и базовая гигиена Dockerfile</h1>
+    <div class="meta">Направление: docker · Время чтения: ~3 мин</div>
+  </header>
+  <p>Безопасный контейнер начинается с минимального и предсказуемого образа. Разбираем базовые образы, слои и пакеты.</p>
+  
+  <section>
+    <h2>1. Минимальный базовый образ</h2>
+    <p class="question">Контрольный вопрос уровня: Почему для production-контейнеров рекомендуют alpine или distroless вместо полного образа ubuntu?</p>
+    <p>Маленькие образы содержат меньше библиотек и утилит, а значит, меньше известных уязвимостей CVE и меньше инструментов для атакующего, если контейнер скомпрометирован. Distroless включает только приложение и его рантайм без shell и пакетного менеджера.</p>
+    <pre><code>FROM gcr.io/distroless/python3-debian12</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Тег latest в Dockerfile</h2>
+    <p class="question">Контрольный вопрос уровня: Чем опасно использовать тег latest в FROM при сборке Docker-образов?</p>
+    <p>Тег latest не фиксирует версию: при повторной сборке он может указать на другой образ, а не на тот, который вы тестировали. Для воспроизводимости используют конкретный тег версии или digest образа (FROM image@sha256:...).</p>
+    <pre><code>FROM python:3.12.8-slim-bookworm</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Dockerfile слои и секреты</h2>
+    <p class="question">Контрольный вопрос уровня: Почему нельзя добавлять секреты или токены в образ через COPY и удалять их следующим RUN?</p>
+    <p>Каждый RUN или COPY создаёт неизменяемый слой. Если секрет скопирован в слое, а в следующем слое удалён, он остаётся в истории слоёв и легко извлекается любым человеком с доступом к образу. Секреты передают во время запуска через env или secrets.</p>
+    <pre><code>docker history myimage — просмотр слоёв образа.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Multi-stage сборка</h2>
+    <p class="question">Контрольный вопрос уровня: Как многократная (multi-stage) сборка в Dockerfile помогает безопасности и размеру образа?</p>
+    <p>В первом этапе компилируются зависимости с SDK и компиляторами, а в финальный образ копируется только готовый бинарник или артефакт. В продакшен-образе не остаются инструменты сборки, кэши пакетов и лишние утилиты.</p>
+    <pre><code>FROM golang:1.23 AS build ... FROM scratch COPY --from=build /app /app</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Очистка кэша пакетов</h2>
+    <p class="question">Контрольный вопрос уровня: Почему в одном слое Docker важно выполнять apt-get update и apt-get install вместе с очисткой кэша?</p>
+    <p>Команды RUN объединяют в один слой через &amp;&amp;, чтобы временные файлы списка пакетов (/var/lib/apt/lists) не сохранялись в финальном образе. Это уменьшает размер и поверхность атаки.</p>
+    <pre><code>RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends curl &amp;&amp; rm -rf /var/lib/apt/lists/*</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. .dockerignore</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего нужен файл .dockerignore и как он защищает от утечек?</p>
+    <p>docker build передаёт весь контекст сборки демону Docker. Без .dockerignore в контекст и потенциально в образ попадут .git, локальные .env, ключи SSH, дампы БД и node_modules. Файл .dockerignore исключает их из контекста.</p>
+    <pre><code>.dockerignore: .env, .git, *.pem, __pycache__</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DDoS, IDS/IPS и безопасность периметра</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>DDoS, IDS/IPS и безопасность периметра</h1>
+    <div class="meta">Направление: сети · Время чтения: ~3 мин</div>
+  </header>
+  <p>Как организации переживают флуд трафиком и обнаруживают аномальную сетевую активность.</p>
+  
+  <section>
+    <h2>1. Типы DDoS</h2>
+    <p class="question">Контрольный вопрос уровня: Чем volumetric DDoS отличается от application-layer DDoS (L7) и почему простой файрвол часто не справляется?</p>
+    <p>Volumetric DDoS забивает полосу канала мусорным трафиком (UDP-флуд, amplification), а L7 DDoS отправляет огромное число легитимных HTTP-запросов, исчерпывая CPU, память или пул соединений сервера. Обычный канал и локальный файрвол перегружаются до проверки пакетов.</p>
+    <pre><code>Защита: anycast-фильтрация, CDN, rate limiting.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. DNS amplification</h2>
+    <p class="question">Контрольный вопрос уровня: Как работает атака DNS amplification и что делать администратору публичного DNS-сервера?</p>
+    <p>Атакующий шлёт маленькие DNS-запросы с поддельным IP жертвы, а открытые рекурсивные серверы отвечают огромными ответами на адрес жертвы. Защита: закрыть открытый рекурсивный резолвер для внешних IP и отключить ненужные ANY-запросы.</p>
+    <pre><code>bind: allow-recursion { 127.0.0.1; localnets; };</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Rate limiting</h2>
+    <p class="question">Контрольный вопрос уровня: Как ограничение частоты запросов (rate limiting) помогает защитить API и форму входа?</p>
+    <p>Rate limiter ограничивает число запросов с одного IP или токена за интервал времени. Это сдерживает перебор паролей, парсинг и дешёвые L7 DDoS-атаки, не блокируя обычных пользователей.</p>
+    <pre><code>nginx: limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. IDS vs IPS</h2>
+    <p class="question">Контрольный вопрос уровня: В чём разница между IDS и IPS и какие ограничения у них в современных HTTPS-сетях?</p>
+    <p>IDS (система обнаружения вторжений) только пассивно анализирует трафик и присылает алерты, IPS (предотвращения) стоит inline и активно блокирует вредоносные пакеты. Видеть содержимое они могут только там, где трафик расшифрован — внутри TLS они видят лишь метаданные и SNI.</p>
+    <pre><code>Примеры: Suricata, Snort, Zeek.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. BGP hijacking</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое перехват BGP-маршрутов (BGP hijacking) и какую угрозу он представляет?</p>
+    <p>BGP анонсирует маршруты к IP-префиксам между автономными системами. Если злоумышленник ложно анонсирует чужой префикс, трафик части интернета направляется через его сеть — для кражи данных или перенаправления сайтов. Защита — RPKI ROV и фильтрация анонсов.</p>
+    <pre><code>RPKI проверяет, уполномочена ли AS анонсировать префикс.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Почтовые протоколы</h2>
+    <p class="question">Контрольный вопрос уровня: Какие механизмы SPF, DKIM и DMARC защищают домен от подделки отправителя писем?</p>
+    <p>SPF перечисляет IP-серверы, которым разрешено отправлять почту за домен. DKIM добавляет криптографическую подпись письма ключом домена. DMARC связывает их с доменом в From и задаёт политику: отклонять (p=reject) или помещать в карантин поддельные письма.</p>
+    <pre><code>DMARC-запись: _dmarc TXT v=DMARC1; p=reject</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

@@ -43,7 +43,7 @@ async def get_article_service(request: Request) -> AsyncGenerator[ArticleService
     session_maker = get_session_maker(request)
     async with session_maker() as session:
         ar = ArticleRepo(session)
-        s3c = S3Client(get_s3_session(request), S3Config)
+        s3c = S3Client(get_s3_session(request), S3Config())
         yield ArticleService(ar=ar, s3c=s3c)
 
 
@@ -92,7 +92,7 @@ async def show_map(
                 for level in roadmap.levels
             ],
         )
-        for roadmap_id, roadmap in await ps.get_full_roadmap()
+        for roadmap_id, roadmap in (await ps.get_full_roadmap()).items()
     }
 
 

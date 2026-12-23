@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Логи, аудит и поиск вторжений</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Логи, аудит и поиск вторжений</h1>
+    <div class="meta">Направление: linux · Время чтения: ~3 мин</div>
+  </header>
+  <p>Без журналов событий взлом трудно обнаружить и расследовать. Разбираем auditd, journald и признаки компрометации.</p>
+  
+  <section>
+    <h2>1. Systemd журналы</h2>
+    <p class="question">Контрольный вопрос уровня: Как в systemd просмотреть журналы конкретной службы за последний час и сохранить их?</p>
+    <p>journalctl -u имя_службы --since &#34;1 hour ago&#34; показывает записи службы, -f добавляет режим слежения в реальном времени. Для аудита важно, чтобы journald хранил логи постоянно (/var/log/journal) и имел ограничение размера.</p>
+    <pre><code>journalctl -u nginx --since &#34;1 hour ago&#34;</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. Auditd</h2>
+    <p class="question">Контрольный вопрос уровня: Для чего нужна подсистема auditd и как посмотреть события по файлу паролей?</p>
+    <p>auditd записывает системные вызовы и изменения файлов по заданным правилам. События смотрят утилитой ausearch, а список правил — auditctl -l. Добавить наблюдение за /etc/passwd: auditctl -w /etc/passwd -p wa -k passwd_change.</p>
+    <pre><code>sudo ausearch -k passwd_change</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Проверка целостности пакетов</h2>
+    <p class="question">Контрольный вопрос уровня: Как проверить, не были ли изменены системные файлы, установленные из пакетов в Debian или RHEL?</p>
+    <p>В Debian/Ubuntu используют debsums, в RHEL/CentOS — rpm -Va. Команда сравнивает контрольные суммы установленных файлов с базой пакетов и подсвечивает изменённые бинарники и конфиги.</p>
+    <pre><code>debsums -s или rpm -Va</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Поиск процессов майнеров</h2>
+    <p class="question">Контрольный вопрос уровня: Какие признаки могут указывать на скрытый майнер на Linux-сервере?</p>
+    <p>Необычно высокая загрузка CPU при простое сайта, неизвестные процессы в top/ps aux, странные исходящие соединения, подозрительные задачи в crontab и изменённые системные библиотеки или LD_PRELOAD. Проверяют top, htop, ss -tp, crontab -l и системные каталоги.</p>
+    <pre><code>ps aux --sort=-%cpu | head</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Ротация и защита логов</h2>
+    <p class="question">Контрольный вопрос уровня: Зачем нужна ротация логов logrotate и как мешает злоумышленнику стереть следы?</p>
+    <p>logrotate ограничивает размер и глубину хранения журналов, сжимая старые файлы. Логи следует отправлять на удалённый syslog-сервер, потому что локальные логи атакующий с правами root легко удалит или подчистит.</p>
+    <pre><code>cat /etc/logrotate.conf</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Анализ подозрительного скрипта</h2>
+    <p class="question">Контрольный вопрос уровня: Чем опасна команда curl http://example.com/install.sh | bash и как запускать удалённые скрипты безопасно?</p>
+    <p>Пайп скрипта из интернета сразу в bash исполняет непроверенный код с вашими правами, а если передано sudo — с правами root. Безопаснее скачать файл, прочитать его, сверить контрольную сумму или GPG-подпись и только затем запускать.</p>
+    <pre><code>curl -fsSLO https://example.com/install.sh &amp;&amp; sha256sum install.sh</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

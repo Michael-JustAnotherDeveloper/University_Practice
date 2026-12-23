@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Файрволы, сегментация и беспроводные сети</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Файрволы, сегментация и беспроводные сети</h1>
+    <div class="meta">Направление: сети · Время чтения: ~3 мин</div>
+  </header>
+  <p>Контроль периметра и внутреннего трафика: ACL, DMZ, VLAN, WPA3 и правила сетевых зон.</p>
+  
+  <section>
+    <h2>1. Принцип least privilege в сети</h2>
+    <p class="question">Контрольный вопрос уровня: Что означает принцип «по умолчанию запрещено всё» в настройке сетевого файрвола?</p>
+    <p>Входящая политика default deny блокирует весь входящий трафик, кроме явно разрешённых портов и источников. Это минимизирует поверхность атаки и не позволяет забытым сервисам торчать в сеть.</p>
+    <pre><code>iptables -P INPUT DROP и точечные -A INPUT -p tcp --dport ... -j ACCEPT</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. DMZ-зона</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое DMZ (демилитаризованная зона) в сети организации и какие серверы туда помещают?</p>
+    <p>DMZ — изолированный сегмент сети между интернетом и внутренней корпоративной сетью, разделённый файрволами. Туда размещают публичные веб-серверы, почтовые шлюзы и DNS, чтобы их взлом не дал прямого доступа к внутренней сети.</p>
+    <pre><code>Интернет -&gt; firewall -&gt; DMZ -&gt; firewall -&gt; LAN</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. VLAN сегментация</h2>
+    <p class="question">Контрольный вопрос уровня: Как виртуальные сети VLAN повышают безопасность корпоративной сети?</p>
+    <p>VLAN делят физическую сеть на логически изолированные широковещательные домены: гостевая Wi-Fi сеть, офисные ПК, серверный сегмент, IoT-камеры. Трафик между VLAN идёт только через межсетевой экран (L3-маршрутизатор) с правилами ACL.</p>
+    <pre><code>Гостевой VLAN не должен иметь маршрута до серверной VLAN.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. WPA2 vs WPA3</h2>
+    <p class="question">Контрольный вопрос уровня: Чем WPA3-SAE защищённее WPA2-PSK при использовании одного общего пароля в офисе или кафе?</p>
+    <p>WPA2-PSK позволяет перехватить рукопожатие и офлайн перебрать пароль сети, а также видеть трафик других клиентов, знающих пароль. WPA3 использует SAE (Dragonfly), защищающий от офлайн-словарного перебора и дающий forward secrecy.</p>
+    <pre><code>Для компаний лучше WPA2/WPA3-Enterprise (802.1X).</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. VPN принцип работы</h2>
+    <p class="question">Контрольный вопрос уровня: Как VPN-туннель защищает трафик в интернете и защищает ли он от фишинговых сайтов?</p>
+    <p>VPN шифрует IP-пакеты между клиентом и VPN-сервером, скрывая трафик от локальной сети и провайдера и меняя внешний IP. От фишинговых сайтов и вредоносных файлов VPN сам по себе не защищает.</p>
+    <pre><code>Протоколы: WireGuard, OpenVPN, IPsec.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Гостевая изоляция Wi-Fi</h2>
+    <p class="question">Контрольный вопрос уровня: Что делает настройка AP isolation (client isolation) в точке доступа Wi-Fi?</p>
+    <p>AP isolation запрещает беспроводным клиентам одной точки доступа обмениваться пакетами напрямую друг с другом. Заражённое устройство в кафе не сможет сканировать и атаковать ноутбуки соседних посетителей.</p>
+    <pre><code>Обязательна для гостевых сетей вместе с клиентским брандмауэром.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сети и виртуальные машины в облаке</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Сети и виртуальные машины в облаке</h1>
+    <div class="meta">Направление: облака · Время чтения: ~3 мин</div>
+  </header>
+  <p>VPC, Security Groups, публичные IP и балансировщики: как не выставить внутреннюю инфраструктуру в открытый интернет.</p>
+  
+  <section>
+    <h2>1. Security Groups</h2>
+    <p class="question">Контрольный вопрос уровня: Чем Security Group отличается от сетевого ACL (Network ACL) в VPC?</p>
+    <p>Security Group — stateful-файрвол уровня сетевого интерфейса: разрешённый входящий ответ автоматически проходит обратно. Network ACL — stateless список правил на уровне подсети, где нужно явно разрешать и обратный трафик с эфемерными портами.</p>
+    <pre><code>SG: разрешить 443 из 0.0.0.0/0 только на балансировщик.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. SSH в 0.0.0.0/0</h2>
+    <p class="question">Контрольный вопрос уровня: Почему правило Security Group, разрешающее TCP 22 из 0.0.0.0/0, считается рискованным и как лучше?</p>
+    <p>Открытый SSH на весь интернет сразу получает тысячи попыток брутфорса от ботнетов. Безопаснее пускать SSH только с корпоративных IP, использовать SSM Session Manager / облачный доступ по API без открытого 22 порта или закрытый bastion с ограничениями.</p>
+    <pre><code>Вход по ключу без пароля и закрытый CIDR для 22 порта.</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. Слои VPC</h2>
+    <p class="question">Контрольный вопрос уровня: Как правильно размещать публичные и приватные подсети в VPC для трёхуровневого приложения?</p>
+    <p>Публичные подсети (с маршрутом на Internet Gateway) — только для балансировщиков и NAT-шлюзов. Приватные подсети без публичных IP — для backend-приложений, а базы данных и кэши — в изолированных приватных подсетях с доступом только с SG приложений.</p>
+    <pre><code>Интернет -&gt; ALB (public subnet) -&gt; App (private subnet) -&gt; DB (isolated subnet).</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. Серийные порты ВМ</h2>
+    <p class="question">Контрольный вопрос уровня: Почему включённый serial console или последовательный порт ВМ требует отдельного контроля безопасности?</p>
+    <p>Последовательная консоль облачной ВМ может дать доступ к загрузчику и при определённых настройках обходить сетевой файрвол. Доступ к ней нужно ограничивать отдельными IAM-правами и включать только при отладке.</p>
+    <pre><code>Отключайте интерактивный serial console в проде.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Metadata service SSRF</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое cloud metadata service (169.254.169.254) и почему он опасен при уязвимости SSRF?</p>
+    <p>Метаданные инстанса доступны по link-local адресу 169.254.169.254 без аутентификации и содержат временные IAM-ключи роли ВМ. При SSRF злоумышленник заставляет сервер запросить этот адрес и отдаёт ключи. Защита — IMDSv2 (требует PUT с заголовком токена) и hop limit 1.</p>
+    <pre><code>Включить обязательный IMDSv2: HttpTokens=required.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Временные ключи и KMS</h2>
+    <p class="question">Контрольный вопрос уровня: Чем отличаются customer managed KMS keys от ключей по умолчанию при шифровании дисков ВМ и БД?</p>
+    <p>Ключи KMS, которыми управляет клиент, имеют собственную ключевую политику, гранулярный аудит и возможность ротации. Можно запретить использовать ключ конкретной роли через kms:ViaService, ограничив шифрование только нужными сервисами.</p>
+    <pre><code>Key policy разрешает kms:Encrypt только роли backup.</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

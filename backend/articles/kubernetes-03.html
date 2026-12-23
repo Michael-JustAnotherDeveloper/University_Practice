@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Секреты и шифрование в кластере</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Секреты и шифрование в кластере</h1>
+    <div class="meta">Направление: kubernetes · Время чтения: ~3 мин</div>
+  </header>
+  <p>Где хранятся секреты в Kubernetes, как шифруется etcd и как не утекать в логи и дампы.</p>
+  
+  <section>
+    <h2>1. Base64 в Secret</h2>
+    <p class="question">Контрольный вопрос уровня: Шифруется ли Secret в Kubernetes по умолчанию при записи в etcd и что такое кодирование base64?</p>
+    <p>По умолчанию в etcd Secret записывается в открытом виде (base64 в манифесте — это кодирование, а не шифрование, любой декодирует его одной командой). Нужно включать EncryptionConfiguration для шифрования at rest в API-сервере.</p>
+    <pre><code>echo &#39;cGFzc3dvcmQ=&#39; | base64 -d — base64 легко читается.</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. EncryptionConfiguration</h2>
+    <p class="question">Контрольный вопрос уровня: Какой провайдер шифрования рекомендуется для Kubernetes EncryptionConfiguration и что важно при его ротации?</p>
+    <p>Провайдер aescbc (или kms с KMS v2 плагином) шифрует секреты до записи в etcd. При ротации ключа первым в списке ставят новый ключ (им пишутся новые секреты), старый оставляют для чтения и выполняют повторную запись существующих секретов.</p>
+    <pre><code>Перезапись секретов: kubectl get secrets --all-namespaces -o json | kubectl replace -f -</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. External Secrets</h2>
+    <p class="question">Контрольный вопрос уровня: Какие плюсы даёт интеграция External Secrets Operator или Secrets Store CSI Driver с внешним Vault вместо ручных Secret YAML?</p>
+    <p>Секреты не хранятся как закодированный YAML в git (даже в зашифрованном виде в GitOps проще управлять политиками), а приходят напрямую из внешнего менеджера секретов с автоматической ротацией и строгими политиками доступа.</p>
+    <pre><code>SecretStore ссылается на Vault, ExternalSecret синхронизирует значения.</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. ETCD доступ</h2>
+    <p class="question">Контрольный вопрос уровня: Почему прямой доступ к etcd считается эквивалентом доступа к root всего кластера и как его защитить?</p>
+    <p>etcd хранит всё состояние кластера, включая все секреты, токены и конфигурации. Доступ к клиентскому порту etcd с привилегированным клиентским сертификатом позволяет читать и переписывать всё. Нужны mTLS, закрытый фаерволом порт 2379 и регулярные зашифрованные бэкапы.</p>
+    <pre><code>Резервное копирование: etcdctl snapshot save с --cacert и --cert.</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Секреты в env</h2>
+    <p class="question">Контрольный вопрос уровня: Почему передавать Secret как переменные окружения в pod spec менее безопасно, чем монтировать как volume, если нужна ротация?</p>
+    <p>При изменении Kubernetes Secret переменные окружения пода не обновляются до перезапуска пода, а значение видно в спецификации пода через kubectl describe и API (и в /proc/pid/environ). Смонтированные тома tmpfs можно автообновлять kubelet.</p>
+    <pre><code>volumeMounts с secret volume не попадают в kubeconfig spec.</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. etcd backup шифрование</h2>
+    <p class="question">Контрольный вопрос уровня: Как защитить резервные копии etcd от кражи секретов всего кластера?</p>
+    <p>Снапшоты etcd содержат все данные кластера, и если ключ шифрования etcd хранится там же или недоступен, данные читаются. Бэкапы шифруют отдельным ключом KMS/GPG и хранят в защищённом от записи хранилище с ограниченным кругом лиц.</p>
+    <pre><code>Шифрование снапшота перед отправкой в S3: gpg -e snapshot.db</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>

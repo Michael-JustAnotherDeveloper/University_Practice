@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мониторинг, изоляция и безопасный деплой</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 20px; line-height: 1.65; color: #1f2933; }
+    header { border-bottom: 3px solid #2b6cb0; padding-bottom: 12px; margin-bottom: 24px; }
+    .meta { color: #52606d; font-size: 0.9rem; }
+    section { margin-bottom: 28px; }
+    pre { background: #f0f4f8; padding: 12px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.9rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .question { font-weight: 600; color: #1e4e79; }
+    aside { background: #ebf8ff; border-left: 4px solid #2b6cb0; padding: 14px 18px; margin-top: 28px; }
+  </style>
+</head>
+<body>
+<article>
+  <header>
+    <h1>Мониторинг, изоляция и безопасный деплой</h1>
+    <div class="meta">Направление: docker · Время чтения: ~3 мин</div>
+  </header>
+  <p>Финальный уровень контейнерной безопасности: seccomp, no-new-privileges, рантаймы и аудит событий.</p>
+  
+  <section>
+    <h2>1. no-new-privileges</h2>
+    <p class="question">Контрольный вопрос уровня: Что делает флаг --security-opt no-new-privileges в Docker и зачем он нужен?</p>
+    <p>no-new-privileges запрещает процессам и дочерним процессам повышать привилегии через биты SUID/SGID и file capabilities. Даже если атакующий найдёт SUID-бинарь или уязвимый скрипт в контейнере, он не сможет получить root.</p>
+    <pre><code>docker run --security-opt no-new-privileges myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>2. seccomp-профиль</h2>
+    <p class="question">Контрольный вопрос уровня: Что такое seccomp-профиль для контейнера Docker и что он ограничивает?</p>
+    <p>seccomp ограничивает список системных вызовов Linux, которые процессу разрешено выполнять. Значительное сокращение системных вызовов уменьшает поверхность атаки на ядро хоста при выполнении кода в контейнере.</p>
+    <pre><code>docker run --security-opt seccomp=default.json myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>3. AppArmor в Docker</h2>
+    <p class="question">Контрольный вопрос уровня: Как профили AppArmor помогают сдержать контейнерный процесс при взломе?</p>
+    <p>AppArmor — MAC-система (обязательный контроль доступа), ограничивающая обращения программы к файлам, сокетам и capability даже если она имеет права. Docker применяет профиль docker-default по умолчанию, а для своего сервиса можно написать более строгий.</p>
+    <pre><code>docker run --security-opt apparmor=myapp-profile myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>4. gVisor / Kata</h2>
+    <p class="question">Контрольный вопрос уровня: Чем пользовательский рантайм gVisor отличается от стандартного runc с точки зрения изоляции?</p>
+    <p>runC разделяет одно ядро Linux между хостом и контейнером. gVisor перехватывает системные вызовы в пользовательском ядре-песочнице, а Kata запускает контейнер в лёгкой виртуальной машине. Это защищает ядро хоста от эксплойтов ядра из контейнера.</p>
+    <pre><code>docker run --runtime=runsc myapp</code></pre>
+  </section>
+  
+  <section>
+    <h2>5. Healthcheck безопасность</h2>
+    <p class="question">Контрольный вопрос уровня: Чем опасна команда HEALTHCHECK с передачей пароля или токена в командной строке в Dockerfile?</p>
+    <p>Аргументы команд внутри контейнера видны через список процессов (ps) и часто логируются. Секреты в команде HEALTHCHECK рискуют раскрыться в выводе диагностики — лучше проверять локальный сокет или путь без параметров доступа.</p>
+    <pre><code>HEALTHCHECK CMD wget -qO- http://127.0.0.1/health || exit 1</code></pre>
+  </section>
+  
+  <section>
+    <h2>6. Логирование и аудит</h2>
+    <p class="question">Контрольный вопрос уровня: Какие логи важно собирать с Docker-хоста и самих контейнеров для расследования инцидентов?</p>
+    <p>Нужны логи самого демона Docker, аудит вызовов Docker API (docker events и auditd на /var/run/docker.sock) и stdout/stderr логи приложений контейнеров, отправленные на централизованный сборщик с ограничением ротации (max-size, max-file).</p>
+    <pre><code>docker run --log-driver=json-file --log-opt max-size=10m myapp</code></pre>
+  </section>
+  
+  <aside>
+    <strong>Как работать с уровнем:</strong> прочитайте статью, повторите примеры в безопасной тестовой среде
+    и сформулируйте ответ своими словами — он проверяется автоматическим классификатором.
+  </aside>
+</article>
+</body>
+</html>
