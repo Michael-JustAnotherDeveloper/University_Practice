@@ -53,8 +53,6 @@ class LevelCardSchema(BaseModel):
 
 class LevelSchema(LevelCardSchema):
     task: str
-    on_fail_message: str
-    on_success_message: str
     description: str
 
 

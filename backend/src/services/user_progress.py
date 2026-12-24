@@ -12,8 +12,6 @@ class LevelDTO:
     level_num: int
     title: str
     task: str
-    on_fail_message: str
-    on_success_message: str
     description: str
 
 
@@ -38,8 +36,6 @@ class UserProgressService:
             level_num=level.level_num,
             title=level.title,
             task=level.task,
-            on_fail_message=level.on_fail_message,
-            on_success_message=level.on_success_message,
             description=level.description,
         )
 

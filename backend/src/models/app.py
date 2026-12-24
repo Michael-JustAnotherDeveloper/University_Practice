@@ -40,8 +40,7 @@ class Level(Base):
     level_num: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[str] = mapped_column(String(short_string), nullable=False)
     task: Mapped[str] = mapped_column(Text, nullable=False)
-    on_fail_message: Mapped[str] = mapped_column(String(short_string), default="Да просто спроси у своего чатжпт")
-    on_success_message: Mapped[str] = mapped_column(String(short_string), default="Красава")
+    target: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str] = mapped_column(Text)
 
 

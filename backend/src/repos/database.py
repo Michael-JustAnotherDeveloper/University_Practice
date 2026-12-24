@@ -117,13 +117,13 @@ class UserProgressRepo(Repo):
             self.session.add(user_progress)
         await self.session.flush()
 
-    async def get_expected_answers(self, level_id: int) -> list[str]:
-        stmt = select(Level.expected_answers).where(Level.id == level_id)
+    async def get_expected_answer(self, level_id: int) -> list[str]:
+        stmt = select(Level.target).where(Level.id == level_id)
         res = await self.session.execute(stmt)
-        exp_answers = res.scalar_one_or_none()
-        if not exp_answers:
+        exp_answer = res.scalar_one_or_none()
+        if not exp_answer:
             raise AnswersNotFound
-        return self.text_to_list(exp_answers)
+        return exp_answer
 
     async def unlock_next_level(self, user_id: int, level_id: int):
         stmt = select(Level.level_num, Level.rid).where(Level.id == level_id)
