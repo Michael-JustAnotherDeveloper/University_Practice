@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from ml.classifier import predict
+from ml.onnx_model import predict
 
 from repos.database import UserProgressRepo, ContentRepo
 from errors.custom_errors import LevelNotFound
@@ -45,7 +45,7 @@ class UserProgressService:
         level = await self.cr.get_level(level_id)
         if not level:
             raise LevelNotFound
-        prediction = predict(user_answer, level.task)
+        prediction = predict(level.target, user_answer)
         correct_percentage = prediction["probability"] * 100
         if prediction["label"] == 0:
             return SolutionResponse(

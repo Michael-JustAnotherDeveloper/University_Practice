@@ -5,7 +5,7 @@ from collections.abc import AsyncGenerator
 from repos.database import ContentRepo, UserProgressRepo
 from repos.cookie import JWTRepo
 from services.user_progress import UserProgressService
-from domain.domain import LevelSchema, IsCorrectAnsSchema, AnswerStr
+from domain.domain import LevelSchema, IsCorrectAnsSchema, AnswerRequest
 from errors.custom_errors import InvalidJWT, LevelNotFound
 
 router = APIRouter(prefix="/api/progress")
@@ -56,10 +56,9 @@ async def level(
     return LevelSchema.model_validate(level_dto)
 
 
-@router.get("/check_solution", status_code=status.HTTP_200_OK)
+@router.post("/check_solution", status_code=status.HTTP_200_OK)
 async def check_solution(
-    lid: int,
-    answer: AnswerStr,
+    schema: AnswerRequest,
     request: Request,
     ups: UserProgressService = Depends(get_user_progress_service),
 ) -> IsCorrectAnsSchema:
@@ -70,7 +69,7 @@ async def check_solution(
     data = jwt_repo.decode_jwt(token)
 
     try:
-        sol_response = await ups.check_solution(data["id"], lid, answer)
+        sol_response = await ups.check_solution(data["id"], schema.lid, schema.answer)
     except LevelNotFound:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND) from None
     return IsCorrectAnsSchema.model_validate(sol_response)

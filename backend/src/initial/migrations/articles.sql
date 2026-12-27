@@ -1,5 +1,5 @@
 -- Seed articles (HTML files stored by physical path in html_path)
--- Seed table articles (idempotent: ON CONFLICT (id) DO NOTHING)
+-- Seed table articles (idempotent upsert on id)
 
 INSERT INTO articles (id, html_path, content_type, time_of_reading_minutes, title)
 VALUES
@@ -40,4 +40,4 @@ VALUES
 (35, '/home/michael/projects/samgtu3/backend/articles/cryptography-03.html', 'text/html', 3, 'Асимметричная криптография, RSA и ECC'),
 (36, '/home/michael/projects/samgtu3/backend/articles/cryptography-04.html', 'text/html', 3, 'MAC, HMAC, подписи и длины сообщений'),
 (37, '/home/michael/projects/samgtu3/backend/articles/cryptography-05.html', 'text/html', 3, 'PKI, сертификаты и управление ключами')
-ON CONFLICT (id) DO NOTHING;
+ON CONFLICT (id) DO UPDATE SET html_path = excluded.html_path, content_type = excluded.content_type, time_of_reading_minutes = excluded.time_of_reading_minutes, title = excluded.title;

@@ -3,7 +3,7 @@ from typing import Annotated, List
 
 MiniStr = Annotated[str, StringConstraints(min_length=1, max_length=16, strip_whitespace=True)]
 
-AnswerStr = Annotated[str, StringConstraints(min_length=1, max_length=256, strip_whitespace=True)]
+AnswerStr = Annotated[str, StringConstraints(min_length=1, max_length=512, strip_whitespace=True)]
 LoginStr = Annotated[str, StringConstraints(min_length=5, max_length=32, strip_whitespace=True)]
 PasswordStr = Annotated[str, StringConstraints(min_length=5, max_length=32, strip_whitespace=False)]
 AgeInt = Annotated[int, Field(ge=1, le=99)]

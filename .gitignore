@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 datasets/
 *.pkl
+checkpoint*
+cross_check.py

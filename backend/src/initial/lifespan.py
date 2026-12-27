@@ -34,8 +34,8 @@ async def lifespan(app: FastAPI):
     await init_models(engine)
 
     # ============ load content ===============
-    """await sqlite_initial_migration(engine)
-    async with app.state.session_maker() as session:
+    await sqlite_initial_migration(engine)
+    """async with app.state.session_maker() as session:
         try:
             await blob_initial_migration(
                 session=session, s3_session=app.state.s3_session, s3_cfg=s3_cfg

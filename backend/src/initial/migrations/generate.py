@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
@@ -604,15 +605,13 @@ def generate() -> None:
                 level_num += 1
                 level_id = len(level_rows) + 1
                 assert len(level_title) <= 50, f"level title too long: {level_title}"
+                first_sentence = re.split(r"(?<=[.!?])\s+", theory.strip(), maxsplit=1)[0]
+                target = f"{first_sentence} || {theory.strip()}"
                 description = (
                     f"Уровень {level_num} направления «{rm['name']}»: {level_title}. "
                     f"Материал для прохождения — статья «{title}»: "
                     f"{ARTICLE_URL.format(article_id)}"
                 )
-                on_fail_message = "Ответ неверен — перечитайте статью по ссылке"
-                on_success_message = "Верно! Уровень пройден, следующий открыт"
-                assert len(on_fail_message) <= 50
-                assert len(on_success_message) <= 50
                 level_rows.append(
                     (
                         level_id,
@@ -620,8 +619,7 @@ def generate() -> None:
                         level_num,
                         level_title,
                         question,
-                        on_fail_message,
-                        on_success_message,
+                        target,
                         description,
                     )
                 )
@@ -633,9 +631,11 @@ def generate() -> None:
     assert len(hygiene_levels) == 10
 
     def write_sql(path: Path, header: str, rows: list[tuple], table: str, cols: list[str], conflict: str) -> None:
+        updatable = [c for c in cols if c != "id"]
+        set_clause = ", ".join(f"{c} = excluded.{c}" for c in updatable)
         lines = [
             f"-- {header}",
-            f"-- Seed table {table} (idempotent: ON CONFLICT ({conflict}) DO NOTHING)",
+            f"-- Seed table {table} (idempotent upsert on {conflict})",
             "",
         ]
         values_block = ",\n".join(
@@ -643,7 +643,7 @@ def generate() -> None:
         )
         lines.append(
             f"INSERT INTO {table} ({', '.join(cols)})\nVALUES\n{values_block}\n"
-            f"ON CONFLICT ({conflict}) DO NOTHING;"
+            f"ON CONFLICT ({conflict}) DO UPDATE SET {set_clause};"
         )
         path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -674,8 +674,7 @@ def generate() -> None:
             "level_num",
             "title",
             "task",
-            "on_fail_message",
-            "on_success_message",
+            "target",
             "description",
         ],
         "id",
