@@ -3,7 +3,7 @@ from typing import Any
 from ml.classifier import predict
 
 from repos.database import UserProgressRepo, ContentRepo
-from errors.custom_errors import LevelNotFound
+from errors.custom_errors import LevelNotFound, LevelNotAvailable, NotEnoughExpPoints
 
 
 @dataclass(frozen=True)
@@ -14,6 +14,15 @@ class LevelDTO:
     title: str
     task: str
     description: str
+    cost: int
+    reward: int
+
+
+@dataclass(frozen=True)
+class BuyLevelDTO:
+    lid: int
+    beat_status: str
+    exp_points: int
 
 
 @dataclass
@@ -38,7 +47,33 @@ class UserProgressService:
             title=level.title,
             task=level.task,
             description=level.description,
+            cost=level.cost,
+            reward=level.reward,
         )
+
+    async def _raise_if_not_available(self, user_id: int, level) -> None:
+        status = await self.upr.get_status(user_id=user_id, level_id=level.id)
+        next_num = await self.upr.get_next_available_level_num(
+            user_id=user_id, rid=level.rid
+        )
+        if status != "unlocked" or level.level_num != next_num:
+            raise LevelNotAvailable(
+                f"Level {level.id} is not the next unlocked level for user {user_id}"
+            )
+
+    async def buy_level(self, user_id: int, level_id: int) -> BuyLevelDTO:
+        async with self.upr.transaction():
+            level = await self.cr.get_level(level_id)
+            if not level:
+                raise LevelNotFound
+            await self._raise_if_not_available(user_id=user_id, level=level)
+            spent = await self.upr.spend_exp_points(user_id=user_id, cost=level.cost)
+            if not spent:
+                raise NotEnoughExpPoints
+            await self.upr.unlock_next_level(user_id=user_id, level_id=level.id)
+            exp_points = await self.upr.get_exp_points(user_id=user_id)
+            bought_lid = level.id
+        return BuyLevelDTO(lid=bought_lid, beat_status="passed", exp_points=exp_points)
 
     async def check_solution(
         self, user_id: int, level_id: int, user_answer: str
@@ -46,14 +81,17 @@ class UserProgressService:
         level = await self.cr.get_level(level_id)
         if not level:
             raise LevelNotFound
-        
+
+        await self._raise_if_not_available(user_id=user_id, level=level)
+
         text = f"{level_id} {user_answer}"
         prediction = predict(text)
         resp = self.analyze_model_predict(prediction, level.id)
         if not resp.is_correct:
             return resp
-        
+
         async with self.upr.transaction():
+            await self.upr.add_exp_points(user_id=user_id, amount=level.reward)
             await self.upr.unlock_next_level(user_id=user_id, level_id=level.id)
         return resp
 

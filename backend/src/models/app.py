@@ -41,6 +41,8 @@ class Level(Base):
     title: Mapped[str] = mapped_column(String(short_string), nullable=False)
     task: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str] = mapped_column(Text)
+    cost: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    reward: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 
 class UserProgress(Base):

@@ -17,6 +17,8 @@ class LevelCardDTO:
     level_num: int
     title: str
     rid: int
+    cost: int
+    reward: int
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,8 @@ class PublicService:
                 rid=level.rid,
                 level_num=level.level_num,
                 title=level.title,
+                cost=level.cost,
+                reward=level.reward,
             )
             for level in level_list
         ]

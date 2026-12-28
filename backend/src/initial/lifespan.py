@@ -24,7 +24,7 @@ async def init_models(engine: AsyncEngine):
 async def lifespan(app: FastAPI):
     engine = create_async_engine(SQLLiteConn.uri)
     s3_cfg = S3Config()
-    app.state.session_maker = async_sessionmaker(engine)
+    app.state.session_maker = async_sessionmaker(engine, expire_on_commit=False)
     app.state.s3_session = aioboto3.Session(
         aws_access_key_id=s3_cfg.access_key_id,
         aws_secret_access_key=s3_cfg.secret_access_key,

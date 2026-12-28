@@ -54,9 +54,9 @@ erDiagram
         int level_num
         varchar title
         text task
-        varchar on_fail_message
-        varchar on_success_message
         text description
+        int cost
+        int reward
     }
 
     user_progress {

@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, update
+from sqlalchemy import select, delete, update, and_, or_
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Dict, Any
@@ -126,7 +126,56 @@ class UserProgressRepo(Repo):
             raise AnswersNotFound
         return exp_answer
 
-    async def unlock_next_level(self, user_id: int, level_id: int):
+    async def get_status(self, user_id: int, level_id: int) -> str | None:
+        stmt = select(UserProgress.beat_status).where(
+            UserProgress.uid == user_id, UserProgress.lid == level_id
+        )
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
+
+    async def get_next_available_level_num(self, user_id: int, rid: int) -> int | None:
+        stmt = (
+            select(Level.level_num)
+            .select_from(Level)
+            .outerjoin(
+                UserProgress,
+                and_(UserProgress.lid == Level.id, UserProgress.uid == user_id),
+            )
+            .where(
+                Level.rid == rid,
+                or_(UserProgress.beat_status.is_(None), UserProgress.beat_status != "passed"),
+            )
+            .order_by(Level.level_num)
+            .limit(1)
+        )
+        res = await self.session.execute(stmt)
+        return res.scalar_one_or_none()
+
+    async def spend_exp_points(self, user_id: int, cost: int) -> bool:
+        stmt = (
+            update(User)
+            .where(User.id == user_id, User.exp_point >= cost)
+            .values(exp_point=User.exp_point - cost)
+        )
+        res = await self.session.execute(stmt)
+        await self.session.flush()
+        return res.rowcount > 0
+
+    async def add_exp_points(self, user_id: int, amount: int) -> None:
+        stmt = (
+            update(User)
+            .where(User.id == user_id)
+            .values(exp_point=User.exp_point + amount)
+        )
+        await self.session.execute(stmt)
+        await self.session.flush()
+
+    async def get_exp_points(self, user_id: int) -> int:
+        stmt = select(User.exp_point).where(User.id == user_id)
+        res = await self.session.execute(stmt)
+        return res.scalar_one()
+
+    async def unlock_next_level(self, user_id: int, level_id: int) -> int | None:
         stmt = select(Level.id, Level.level_num, Level.rid).where(Level.id == level_id)
         res = await self.session.execute(stmt)
         row = res.first()
@@ -134,7 +183,11 @@ class UserProgressRepo(Repo):
             raise LevelNotFound(f"Level num was not found for level_id: {level_id}")
         current_level_id, current_level_num, current_rid = row
 
-        update_stmt = update(UserProgress).where(UserProgress.lid == current_level_id).values(beat_status="passed")
+        update_stmt = (
+            update(UserProgress)
+            .where(UserProgress.uid == user_id, UserProgress.lid == current_level_id)
+            .values(beat_status="passed")
+        )
         await self.session.execute(update_stmt)
 
         stmt = select(Level.id).where(
@@ -143,14 +196,16 @@ class UserProgressRepo(Repo):
         res = await self.session.execute(stmt)
         next_level_id = res.scalar_one_or_none()
         if not next_level_id:
-            raise LevelOutOfRange(
-                f"Nothing to unlock; level_id: {level_id}, level_to_unlock: {current_level_num+1}"
+            await self.session.flush()
+            return None
+
+        exists = await self.get_status(user_id=user_id, level_id=next_level_id)
+        if exists is None:
+            self.session.add(
+                UserProgress(uid=user_id, lid=next_level_id, beat_status="unlocked")
             )
-        user_progress = UserProgress(
-            uid=user_id, lid=next_level_id, beat_status="unlocked"
-        )
-        self.session.add(user_progress)
         await self.session.flush()
+        return next_level_id
 
 
 class ArticleRepo(Repo):

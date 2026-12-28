@@ -18,6 +18,10 @@ class AnswerRequest(BaseModel):
     lid: int
 
 
+class BuyLevelRequest(BaseModel):
+    lid: int = Field(gt=0)
+
+
 class SignInRequest(BaseModel):
     login: LoginStr
     password: PasswordStr
@@ -43,6 +47,14 @@ class IsCorrectAnsSchema(BaseModel):
     is_correct: bool
 
 
+class BuyLevelSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lid: int
+    beat_status: str
+    exp_points: int
+
+
 class LevelCardSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -50,6 +62,8 @@ class LevelCardSchema(BaseModel):
     lid: int = Field(validation_alias=AliasChoices("lid", "id"))
     level_num: int
     title: str
+    cost: int
+    reward: int
 
 
 class LevelSchema(LevelCardSchema):

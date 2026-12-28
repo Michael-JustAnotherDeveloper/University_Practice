@@ -34,3 +34,9 @@ class ProfileNotFound(Exception):
 
 class InvalidProfileData(Exception):
     pass
+
+class LevelNotAvailable(Exception):
+    pass
+
+class NotEnoughExpPoints(Exception):
+    pass
