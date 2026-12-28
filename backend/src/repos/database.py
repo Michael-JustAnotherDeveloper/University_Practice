@@ -215,7 +215,7 @@ class ArticleRepo(Repo):
         return res.scalar_one_or_none()
 
     async def get_latest_articles(self, limit: int = 10) -> list[Article]:
-        stmt = select(Article).order_by(Article.created_at).limit(limit)
+        stmt = select(Article).order_by(Article.created_at.desc()).limit(limit)
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
 
@@ -228,7 +228,7 @@ class ArticleRepo(Repo):
 
 class PublicUsersRepo(Repo):
     async def users_by_exp_points(self, limit: int = 10) -> list[tuple[str, int]]:
-        stmt = select(User.login, User.exp_point).order_by(User.exp_point).limit(limit)
+        stmt = select(User.login, User.exp_point).order_by(User.exp_point.desc()).limit(limit)
         res = await self.session.execute(stmt)
         return list(res.tuples().all())
 

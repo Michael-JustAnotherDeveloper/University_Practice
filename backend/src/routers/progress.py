@@ -49,6 +49,8 @@ def raise_for_unauthorized(request: Request):
         authorized = jwt_repo.check_relevance(token)
     except InvalidJWT:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    except Exception:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
     if not authorized:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
 

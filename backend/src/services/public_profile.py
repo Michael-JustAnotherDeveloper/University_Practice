@@ -30,11 +30,11 @@ class PublicProfileService:
     async def get_user_profile(self, user_id: int) -> UserProfileDTO:
         res = await self.pur.get_user_profile(user_id)
         if not res:
-            return ProfileNotFound
+            raise ProfileNotFound
         return self.___to_user_profile_dto(res)
 
     @staticmethod
-    def __to_rating_dto(user_data: tuple) -> UserProfileDTO:
+    def __to_rating_dto(user_data: tuple) -> RatingDTO:
         if len(user_data) != 2:
             raise InvalidProfileData("Invalid user-data len")
         login, exp_points = user_data

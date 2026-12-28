@@ -20,11 +20,30 @@ class SQLLiteConn:
     uri: str = f"sqlite+aiosqlite:///{database_path}"
 
 
+def _parse_expire_minutes(raw: str | None) -> int:
+    if not raw:
+        return 60 * 24
+    import ast
+
+    ops = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b}
+
+    def eval_node(node):
+        if isinstance(node, ast.Expression):
+            return eval_node(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return node.value
+        if isinstance(node, ast.BinOp) and type(node.op) in ops:
+            return ops[type(node.op)](eval_node(node.left), eval_node(node.right))
+        raise ValueError(f"Unsupported expression in JWT_ACCESS_EXPIRE_MINUTES: {raw!r}")
+
+    return int(eval_node(ast.parse(raw, mode="eval")))
+
+
 @dataclass(frozen=True)
 class JWTConfig:
     secret_key: str = os.getenv("JWT_SECRET_KEY")
     algorithm: str = os.getenv("JWT_ALGORITHM")
-    access_expire_minutes: int = int(os.getenv("JWT_ACCESS_EXPIRE_MINUTES"))
+    access_expire_minutes: int = _parse_expire_minutes(os.getenv("JWT_ACCESS_EXPIRE_MINUTES"))
 
 
 @dataclass(frozen=True)
