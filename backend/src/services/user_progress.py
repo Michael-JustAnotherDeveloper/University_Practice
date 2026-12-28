@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from ml.onnx_model import predict
+from typing import Any
+from ml.classifier import predict
 
 from repos.database import UserProgressRepo, ContentRepo
 from errors.custom_errors import LevelNotFound
@@ -25,7 +26,7 @@ class UserProgressService:
     def __init__(self, upr: UserProgressRepo, cr: ContentRepo):
         self.upr = upr
         self.cr = cr
-
+    
     async def get_level(self, level_id: int) -> LevelDTO:
         level = await self.cr.get_level(level_id)
         if not level:
@@ -45,18 +46,31 @@ class UserProgressService:
         level = await self.cr.get_level(level_id)
         if not level:
             raise LevelNotFound
-        prediction = predict(level.target, user_answer)
-        correct_percentage = prediction["probability"] * 100
-        if prediction["label"] == 0:
-            return SolutionResponse(
-                correct_percentage=correct_percentage, is_correct=False
-            )
+        
+        text = f"{level_id} {user_answer}"
+        prediction = predict(text)
+        resp = self.analyze_model_predict(prediction, level.id)
+        if resp.is_correct:
+            return resp
 
         async with self.upr.transaction():
             await self.upr.unlock_next_level(user_id=user_id, level_id=level.id)
-        return SolutionResponse(correct_percentage=correct_percentage, is_correct=True)
+        return resp
 
     async def unlock_first_levels(self, user_id: int):
         async with self.upr.transaction():
             await self.upr.unlock_first_levels(user_id)
+
+    @staticmethod
+    def analyze_model_predict(prediction: dict[str, Any], expected_label: int) -> SolutionResponse:
+        label = prediction.get("label")
+        confidence = prediction.get("confidence")
+        if label is None or confidence is None:
+            raise ValueError("Invalid prediction document")
+        if not isinstance(label, int) or not isinstance(confidence, float):
+            raise ValueError(f"Invalid prediction types in document: label - {type(label)}, confidence - {type(confidence)}")
+        print(label)
+        if label == expected_label and confidence > 0.9:
+            return SolutionResponse(is_correct=True, correct_percentage=int(confidence*100))
+        return SolutionResponse(is_correct=False, correct_percentage=int(confidence*100))
     
