@@ -28,3 +28,9 @@ class ArticleNotFound(Exception):
 
 class InvalidJWT(Exception):
     pass
+
+class ProfileNotFound(Exception):
+    pass
+
+class InvalidProfileData(Exception):
+    pass

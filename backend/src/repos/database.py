@@ -1,6 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Dict, Any
 
 from models.app import User, Roadmap, Level, UserProgress, Article
@@ -167,3 +168,15 @@ class ArticleRepo(Repo):
         stmt = select(Article).where(Article.title.like(pattern)).limit(limit)
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
+
+
+class PublicUsersRepo(Repo):
+    async def users_by_exp_points(self, limit: int = 10) -> list[tuple[str, int]]:
+        stmt = select(User.login, User.exp_point).order_by(User.exp_point).limit(limit)
+        res = await self.session.execute(stmt)
+        return list(res.tuples().all())
+
+    async def get_user_profile(self, user_id: int) -> tuple[str, int, datetime] | None:
+        stmt = select(User.login, User.exp_point, User.created_at).where(User.id == user_id)
+        res = await self.session.execute(stmt)
+        return res.one_or_none()

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, StringConstraints, Field, ConfigDict, AliasChoices
+from datetime import datetime
 from typing import Annotated, List
 
 MiniStr = Annotated[str, StringConstraints(min_length=1, max_length=16, strip_whitespace=True)]
@@ -97,4 +98,16 @@ class ArticleCardSchema(BaseModel):
 
 class ArticleSchema(ArticleCardSchema):
     presigned_url: str
+
+
+# Account Profile and Rating schemas
+class RatingSchema(BaseModel):
+    login: str
+    exp_points: int
+
+class UserProfileSchema(BaseModel):
+    login: str | None = None
+    exp_points: int | None = None
+    created_at: datetime | None = None
+    authorized: bool = False
 

@@ -7,8 +7,9 @@ from collections.abc import AsyncGenerator
 import aioboto3
 
 from services.public import PublicService
+from services.public_profile import PublicProfileService
 from services.articles import ArticleService
-from repos.database import ContentRepo, ArticleRepo
+from repos.database import ContentRepo, ArticleRepo, PublicUsersRepo
 from repos.blob import S3Client
 from errors.custom_errors import ArticleNotFound, InvalidJWT
 from config.config import S3Config
@@ -19,6 +20,8 @@ from domain.domain import (
     LevelPreviewSchema,
     ArticleCardSchema,
     ArticleSchema,
+    UserProfileSchema,
+    RatingSchema,
 )
 
 router = APIRouter(prefix="/api/public")
@@ -47,16 +50,13 @@ async def get_article_service(request: Request) -> AsyncGenerator[ArticleService
         yield ArticleService(ar=ar, s3c=s3c)
 
 
-@router.get("/account_status", status_code=status.HTTP_200_OK)
-async def account_status(request: Request) -> Dict[str, bool]:
-    token = request.cookies.get("access_token")
-    authorized = False
-    if token:
-        try:
-            authorized = request.app.state.jwt_repo.check_relevance(token)
-        except InvalidJWT:
-            authorized = False
-    return {"authorized": authorized}
+async def get_user_profile_service(
+    request: Request,
+) -> AsyncGenerator[PublicProfileService, None]:
+    session_maker = get_session_maker(request)
+    async with session_maker() as session:
+        pur = PublicUsersRepo(session)
+        yield PublicProfileService(pur)
 
 
 @router.get("/roadmaps", status_code=status.HTTP_200_OK)
@@ -74,8 +74,7 @@ async def levels_by_roadmap(
     rid: int, ps: PublicService = Depends(get_content_service)
 ) -> List[LevelCardSchema]:
     return [
-        LevelCardSchema.model_validate(dto)
-        for dto in await ps.get_levels_by_rid(rid)
+        LevelCardSchema.model_validate(dto) for dto in await ps.get_levels_by_rid(rid)
     ]
 
 
@@ -88,8 +87,7 @@ async def show_map(
             name=roadmap.name,
             difficulty=roadmap.difficulty,
             levels=[
-                LevelPreviewSchema.model_validate(level)
-                for level in roadmap.levels
+                LevelPreviewSchema.model_validate(level) for level in roadmap.levels
             ],
         )
         for roadmap_id, roadmap in (await ps.get_full_roadmap()).items()
@@ -135,3 +133,33 @@ def about():
         "feedback": "https://github.com/Michael-JustAnotherDeveloper",
         "license": "MIT",
     }
+
+
+@router.get("/profile", status_code=status.HTTP_200_OK)
+async def profile(
+    request: Request, pps: PublicProfileService = Depends(get_user_profile_service)
+) -> UserProfileSchema:
+    token = request.cookies.get("access_token")
+    authorized = False
+    if token:
+        try:
+            authorized = request.app.state.jwt_repo.check_relevance(token)
+        except InvalidJWT:
+            return UserProfileSchema(authorized=False)
+    if not authorized:
+        return UserProfileSchema(authorized=False)
+    decoded_token = request.app.state.jwt_repo.decode_jwt(token)
+    user_id = decoded_token["id"]
+    dto = await pps.get_user_profile(user_id)
+    return UserProfileSchema(
+        login=dto.login,
+        exp_points=dto.exp_points,
+        created_at=dto.created_at,
+        authorized=True,
+    )
+
+
+@router.get("/rating", status_code=status.HTTP_200_OK)
+async def rating(pps: PublicProfileService = Depends(get_user_profile_service)) -> List[RatingSchema]:
+    return [RatingSchema(login=dto.login, exp_points=dto.exp_points) for dto in await pps.get_rating()]
+

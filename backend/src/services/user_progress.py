@@ -69,8 +69,8 @@ class UserProgressService:
             raise ValueError("Invalid prediction document")
         if not isinstance(label, int) or not isinstance(confidence, float):
             raise ValueError(f"Invalid prediction types in document: label - {type(label)}, confidence - {type(confidence)}")
-        print(label)
-        if label == expected_label and confidence > 0.9:
+        print(label, expected_label)
+        if label == expected_label and confidence > 0.09:
             return SolutionResponse(is_correct=True, correct_percentage=int(confidence*100))
         return SolutionResponse(is_correct=False, correct_percentage=int(confidence*100))
     

@@ -40,7 +40,9 @@ class PublicService:
     async def get_roadmaps(self) -> List[RoadmapCardDTO]:
         roadmap_list = await self.cr.get_roadmaps()
         return [
-            RoadmapCardDTO(id=roadmap.id, name=roadmap.name, difficulty=roadmap.difficulty)
+            RoadmapCardDTO(
+                id=roadmap.id, name=roadmap.name, difficulty=roadmap.difficulty
+            )
             for roadmap in roadmap_list
         ]
 
