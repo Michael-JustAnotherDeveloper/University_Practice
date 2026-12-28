@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, update
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Dict, Any
@@ -127,12 +127,15 @@ class UserProgressRepo(Repo):
         return exp_answer
 
     async def unlock_next_level(self, user_id: int, level_id: int):
-        stmt = select(Level.level_num, Level.rid).where(Level.id == level_id)
+        stmt = select(Level.id, Level.level_num, Level.rid).where(Level.id == level_id)
         res = await self.session.execute(stmt)
         row = res.first()
         if not row:
             raise LevelNotFound(f"Level num was not found for level_id: {level_id}")
-        current_level_num, current_rid = row
+        current_level_id, current_level_num, current_rid = row
+
+        update_stmt = update(UserProgress).where(UserProgress.lid == current_level_id).values(beat_status="passed")
+        await self.session.execute(update_stmt)
 
         stmt = select(Level.id).where(
             Level.rid == current_rid, Level.level_num == current_level_num + 1
@@ -143,8 +146,6 @@ class UserProgressRepo(Repo):
             raise LevelOutOfRange(
                 f"Nothing to unlock; level_id: {level_id}, level_to_unlock: {current_level_num+1}"
             )
-        user_progress = UserProgress(uid=user_id, lid=level_id, beat_status="passed")
-        self.session.add(user_progress)
         user_progress = UserProgress(
             uid=user_id, lid=next_level_id, beat_status="unlocked"
         )

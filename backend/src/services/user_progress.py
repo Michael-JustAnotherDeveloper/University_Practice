@@ -18,8 +18,8 @@ class LevelDTO:
 
 @dataclass
 class SolutionResponse:
-    correct_percentage: float  # 0.0 -> 100.0
-    is_correct: bool  # for example: True, if percentage > 30.0
+    correct_percentage: float
+    is_correct: bool
 
 
 class UserProgressService:
@@ -50,9 +50,9 @@ class UserProgressService:
         text = f"{level_id} {user_answer}"
         prediction = predict(text)
         resp = self.analyze_model_predict(prediction, level.id)
-        if resp.is_correct:
+        if not resp.is_correct:
             return resp
-
+        
         async with self.upr.transaction():
             await self.upr.unlock_next_level(user_id=user_id, level_id=level.id)
         return resp
@@ -69,7 +69,6 @@ class UserProgressService:
             raise ValueError("Invalid prediction document")
         if not isinstance(label, int) or not isinstance(confidence, float):
             raise ValueError(f"Invalid prediction types in document: label - {type(label)}, confidence - {type(confidence)}")
-        print(label, expected_label)
         if label == expected_label and confidence > 0.09:
             return SolutionResponse(is_correct=True, correct_percentage=int(confidence*100))
         return SolutionResponse(is_correct=False, correct_percentage=int(confidence*100))
