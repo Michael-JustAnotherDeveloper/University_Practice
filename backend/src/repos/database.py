@@ -207,6 +207,42 @@ class UserProgressRepo(Repo):
         await self.session.flush()
         return next_level_id
 
+    async def get_user_levels_with_status(
+        self, user_id: int, rid: int | None = None
+    ) -> list[dict]:
+        stmt = (
+            select(
+                Level.id.label("lid"),
+                Level.rid,
+                Level.level_num,
+                Level.title,
+                Level.cost,
+                Level.reward,
+                UserProgress.beat_status,
+            )
+            .select_from(Level)
+            .outerjoin(
+                UserProgress,
+                and_(UserProgress.lid == Level.id, UserProgress.uid == user_id),
+            )
+            .order_by(Level.rid, Level.level_num)
+        )
+        if rid is not None:
+            stmt = stmt.where(Level.rid == rid)
+        res = await self.session.execute(stmt)
+        return [
+            {
+                "lid": row.lid,
+                "rid": row.rid,
+                "level_num": row.level_num,
+                "title": row.title,
+                "cost": row.cost,
+                "reward": row.reward,
+                "beat_status": row.beat_status or "locked",
+            }
+            for row in res.mappings().all()
+        ]
+
 
 class ArticleRepo(Repo):
     async def get_article(self, article_id: int) -> Article | None:

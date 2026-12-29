@@ -11,6 +11,7 @@ from domain.domain import (
     AnswerRequest,
     BuyLevelRequest,
     BuyLevelSchema,
+    UserLevelStatusSchema,
 )
 from errors.custom_errors import (
     InvalidJWT,
@@ -120,4 +121,20 @@ async def buy_level(
             detail="only the next unlocked level can be bought",
         ) from None
     return BuyLevelSchema.model_validate(bought)
+
+
+@router.get("/levels", status_code=status.HTTP_200_OK)
+async def user_levels(
+    request: Request,
+    rid: int | None = None,
+    ups: UserProgressService = Depends(get_user_progress_service),
+) -> list[UserLevelStatusSchema]:
+    raise_for_unauthorized(request)
+
+    token = request.cookies["access_token"]
+    jwt_repo = get_jwt_repo(request)
+    data = jwt_repo.decode_jwt(token)
+
+    levels = await ups.get_user_levels(data["id"], rid=rid)
+    return [UserLevelStatusSchema.model_validate(lv) for lv in levels]
 

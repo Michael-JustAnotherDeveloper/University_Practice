@@ -71,6 +71,10 @@ class LevelSchema(LevelCardSchema):
     description: str
 
 
+class UserLevelStatusSchema(LevelCardSchema):
+    beat_status: str
+
+
 
 class RoadmapCardSchema(BaseModel):
     rid: int

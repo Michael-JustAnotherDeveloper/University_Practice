@@ -87,3 +87,7 @@ Article bodies are stored as HTML in S3, not in the DB.
 ```bash
 venv/bin/python src/main.py
 ```
+
+## API documentation
+
+See [API.md](API.md) for HTTP endpoints, request/response schemas and auth.

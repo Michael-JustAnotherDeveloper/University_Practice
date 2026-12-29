@@ -1,3 +1,5 @@
+import re
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 from ml.classifier import predict
@@ -23,6 +25,17 @@ class BuyLevelDTO:
     lid: int
     beat_status: str
     exp_points: int
+
+
+@dataclass(frozen=True)
+class UserLevelStatusDTO:
+    lid: int
+    rid: int
+    level_num: int
+    title: str
+    cost: int
+    reward: int
+    beat_status: str
 
 
 @dataclass
@@ -56,8 +69,7 @@ class UserProgressService:
         next_num = await self.upr.get_next_available_level_num(
             user_id=user_id, rid=level.rid
         )
-        print(status, level.level_num, next_num)
-        if status not in ["unlocked", "passed"]:
+        if status != "unlocked" or level.level_num < next_num:
             raise LevelNotAvailable(
                 f"Level {level.id} is not the next unlocked level for user {user_id}"
             )
@@ -83,6 +95,9 @@ class UserProgressService:
         if not level:
             raise LevelNotFound
 
+        if not self.is_valid_answer(user_answer=user_answer, task=level.task):
+            return SolutionResponse(correct_percentage=0, is_correct=False)
+
         await self._raise_if_not_available(user_id=user_id, level=level)
 
         text = f"{level_id} {user_answer}"
@@ -99,6 +114,26 @@ class UserProgressService:
     async def unlock_first_levels(self, user_id: int):
         async with self.upr.transaction():
             await self.upr.unlock_first_levels(user_id)
+
+    async def get_user_levels(
+        self, user_id: int, rid: int | None = None
+    ) -> list[UserLevelStatusDTO]:
+        rows = await self.upr.get_user_levels_with_status(user_id=user_id, rid=rid)
+        return [UserLevelStatusDTO(**row) for row in rows]
+
+    @staticmethod
+    def is_valid_answer(user_answer: str, task: str) -> bool:
+        norm_answer = " ".join(user_answer.casefold().split()).strip("?.! ")
+        norm_task = " ".join(task.casefold().split()).strip("?.! ")
+        if norm_answer == norm_task:
+            return False
+
+        words = re.findall(r"\w+", user_answer.casefold())
+        if len(words) <= 5:
+            return False
+        if Counter(words).most_common(1)[0][1] > 3:
+            return False
+        return True
 
     @staticmethod
     def analyze_model_predict(prediction: dict[str, Any], expected_label: int) -> SolutionResponse:

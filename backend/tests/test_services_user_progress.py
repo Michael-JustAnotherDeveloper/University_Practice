@@ -65,11 +65,14 @@ async def test_unlock_first_levels_commits(service):
 
 # ---------------- check_solution ----------------
 
+VALID_ANSWER = "this is a sufficiently detailed answer for test"
+
+
 async def test_check_solution_correct_grants_reward_and_unlocks_next(service, mock_predict, session_factory):
     await service.unlock_first_levels(user_id=1)
     mock_predict({"label": 1, "confidence": 0.9})
 
-    resp = await service.check_solution(user_id=1, level_id=1, user_answer="my answer")
+    resp = await service.check_solution(user_id=1, level_id=1, user_answer=VALID_ANSWER)
 
     assert resp.is_correct is True and resp.correct_percentage == 90
     assert await service.upr.get_exp_points(1) == 50 + 20
@@ -84,7 +87,7 @@ async def test_check_solution_wrong_answer_no_side_effects(service, mock_predict
     await service.unlock_first_levels(user_id=1)
     mock_predict({"label": 9, "confidence": 0.95})
 
-    resp = await service.check_solution(user_id=1, level_id=1, user_answer="bad")
+    resp = await service.check_solution(user_id=1, level_id=1, user_answer=VALID_ANSWER)
 
     assert resp.is_correct is False
     assert await service.upr.get_exp_points(1) == 50
@@ -97,14 +100,14 @@ async def test_check_solution_rejects_locked_and_already_passed(service, mock_pr
     mock_predict({"label": 2, "confidence": 0.9})
 
     with pytest.raises(LevelNotAvailable):
-        await service.check_solution(user_id=1, level_id=2, user_answer="answer")
+        await service.check_solution(user_id=1, level_id=2, user_answer=VALID_ANSWER)
 
     mock_predict({"label": 1, "confidence": 0.9})
-    await service.check_solution(user_id=1, level_id=1, user_answer="answer")
+    await service.check_solution(user_id=1, level_id=1, user_answer=VALID_ANSWER)
 
     mock_predict({"label": 1, "confidence": 0.99})
     with pytest.raises(LevelNotAvailable):
-        await service.check_solution(user_id=1, level_id=1, user_answer="again")
+        await service.check_solution(user_id=1, level_id=1, user_answer=VALID_ANSWER)
     assert await service.upr.get_exp_points(1) == 70
 
 
@@ -173,3 +176,12 @@ async def test_buy_level_sequential_chain(service):
     b2 = await service.buy_level(user_id=1, level_id=2)  # cost 20 -> 120
     assert (b1.exp_points, b2.exp_points) == (140, 120)
     assert await service.upr.get_status(1, 3) == "unlocked"
+
+
+async def test_get_user_levels_service(service):
+    await service.unlock_first_levels(user_id=1)
+    levels = await service.get_user_levels(user_id=1, rid=1)
+    assert len(levels) == 3
+    assert levels[0].beat_status == "unlocked" and levels[0].cost == 10 and levels[0].reward == 20
+    assert levels[1].beat_status == "locked"
+    assert levels[0].lid == 1 and levels[0].rid == 1

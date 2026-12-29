@@ -214,3 +214,24 @@ async def test_public_users_repo(seeded_session):
     assert profile[2] is not None
 
     assert await pur.get_user_profile(9999) is None
+
+
+async def test_get_user_levels_with_status(seeded_session):
+    upr = UserProgressRepo(seeded_session)
+    await upr.unlock_first_levels(user_id=1)
+    await upr.unlock_next_level(user_id=1, level_id=1)
+
+    rows = await upr.get_user_levels_with_status(user_id=1)
+    assert len(rows) == 5
+    assert [(r["rid"], r["level_num"]) for r in rows] == [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2)]
+    by_lid = {r["lid"]: r["beat_status"] for r in rows}
+    assert by_lid == {1: "passed", 2: "unlocked", 3: "locked", 4: "unlocked", 5: "locked"}
+    assert all({"cost", "reward", "title"} <= set(r) for r in rows)
+
+    only_r1 = await upr.get_user_levels_with_status(user_id=1, rid=1)
+    assert [r["lid"] for r in only_r1] == [1, 2, 3]
+    assert await upr.get_user_levels_with_status(user_id=1, rid=999) == []
+
+    # other user's progress must not leak
+    user2_rows = await upr.get_user_levels_with_status(user_id=2)
+    assert all(r["beat_status"] == "locked" for r in user2_rows)
