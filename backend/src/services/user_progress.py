@@ -56,7 +56,8 @@ class UserProgressService:
         next_num = await self.upr.get_next_available_level_num(
             user_id=user_id, rid=level.rid
         )
-        if status != "unlocked" or level.level_num != next_num:
+        print(status, level.level_num, next_num)
+        if status not in ["unlocked", "passed"]:
             raise LevelNotAvailable(
                 f"Level {level.id} is not the next unlocked level for user {user_id}"
             )

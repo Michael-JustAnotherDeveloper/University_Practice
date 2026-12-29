@@ -9,7 +9,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import classification_report, accuracy_score
 
 
-df = pd.read_csv("datasets/classes_40h.csv")
+df = pd.read_csv("datasets/classes_40h_full.csv")
+
+df = df.sample(frac=1, random_state=43).reset_index(drop=True)
 
 df = df[["user_answer", "topic", "label"]]
 
@@ -27,14 +29,14 @@ X = df["text"]
 y = df["label"]
 
 
-# Разделяем датасет на обучающую и тестовую выборки
+"""
 X_train, X_test, y_train, y_test = train_test_split(
     X,
     y,
     test_size=0.2,
     random_state=42,
     stratify=y
-)
+)"""
 
 
 # Создаем Pipeline
@@ -46,7 +48,7 @@ model = Pipeline([
             analyzer="word",
             ngram_range=(1, 2),
             min_df=2,
-            max_df=0.90,
+            max_df=0.95,
             sublinear_tf=True
         )
     ),
@@ -62,10 +64,10 @@ model = Pipeline([
 ])
 
 
-model.fit(X_train, y_train)
+model.fit(X, y)
 
 
-y_pred = model.predict(X_test)
+# y_pred = model.predict(X_test)
 
 """print("Accuracy:", accuracy_score(y_test, y_pred))
 print("\nClassification report:")
