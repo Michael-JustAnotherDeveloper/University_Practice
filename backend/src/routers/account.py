@@ -9,8 +9,30 @@ from services.register import RegisterService
 from services.register import SignIn, SignUp, DeleteAccount
 from services.user_progress import UserProgressService
 from errors.custom_errors import UserNotFound, InvalidCredentialsError, AccountConflict
+from config.config import CookieConfig
 
 router = APIRouter(prefix="/api/account")
+
+
+def set_access_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        path="/",
+        httponly=True,
+        secure=CookieConfig.secure,
+        samesite="lax",
+    )
+
+
+def delete_access_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key="access_token",
+        path="/",
+        httponly=True,
+        secure=CookieConfig.secure,
+        samesite="lax",
+    )
 
 
 def get_session_maker(request: Request) -> async_sessionmaker:
@@ -46,7 +68,7 @@ async def signin(
     dto = SignIn(login=schema.login, password=schema.password)
     try:
         encoded_jwt = await rs.refresh(dto)
-        response.set_cookie(key="access_token", value=encoded_jwt)
+        set_access_cookie(response, encoded_jwt)
     except UserNotFound:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     except InvalidCredentialsError:
@@ -84,7 +106,13 @@ async def signup(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT, detail="user already exists"
             ) from None
-    response.set_cookie(key="access_token", value=encoded_jwt)
+    set_access_cookie(response, encoded_jwt)
+    return {"message": "success"}
+
+
+@router.post("/logout", status_code=status.HTTP_200_OK)
+async def logout(response: Response):
+    delete_access_cookie(response)
     return {"message": "success"}
 
 
@@ -100,7 +128,7 @@ async def delete_account(
     dto = DeleteAccount(login=schema.login, password=schema.password)
     try:
         await rs.delete_account(dto)
-        response.delete_cookie(key="access_token")
+        delete_access_cookie(response)
     except UserNotFound:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     except InvalidCredentialsError:

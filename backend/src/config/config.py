@@ -13,6 +13,15 @@ class BackendListen:
     host: str = os.getenv("BACKEND_HOST")
 
 
+def _parse_cookie_secure(raw: str | None) -> bool:
+    return (raw or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class CookieConfig:
+    secure: bool = _parse_cookie_secure(os.getenv("COOKIE_SECURE"))
+
+
 @dataclass(frozen=True)
 class SQLLiteConn:
     database_name: str = "app.db"

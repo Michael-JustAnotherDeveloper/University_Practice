@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { getPublicProfile } from '../api';
 import type { UserProfile } from '../api';
+import { formatPoints } from '../utils/formatPoints';
 
 type ProfileState =
   | { status: 'loading'; profile: null }
@@ -14,20 +15,6 @@ const navigation = [
   { to: '/rating', label: 'Рейтинг' },
   { to: '/about', label: 'О проекте' },
 ];
-
-function formatPoints(value: number): string {
-  const absoluteValue = Math.abs(value);
-  const lastTwoDigits = absoluteValue % 100;
-  const lastDigit = absoluteValue % 10;
-  let unit = 'очков';
-
-  if (lastTwoDigits < 11 || lastTwoDigits > 14) {
-    if (lastDigit === 1) unit = 'очко';
-    if (lastDigit >= 2 && lastDigit <= 4) unit = 'очка';
-  }
-
-  return `${value} ${unit}`;
-}
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return isActive ? 'navigation-link active' : 'navigation-link';

@@ -15,6 +15,7 @@
 
 - `POST` эндпоинты авторизации ставят `Set-Cookie: access_token=<jwt>` (`Max-Age`/`Expires` явно не выставлены — cookie живёт до закрытия сессии браузера, срок жизни самого JWT — 4320 минут / 72 часа).
 - В запросах авторизованный клиент передаёт cookie `access_token` автоматически (в curl — через `-b` / `-c` cookie-jar).
+- Cookie устанавливается с `Path=/`, `HttpOnly` и `SameSite=Lax`. Флаг `Secure` управляется переменной окружения `COOKIE_SECURE` (`1`, `true`, `yes` или `on` включают его; по умолчанию `false`). Для работы по HTTP значение должно быть `false`; для HTTPS рекомендуется `true`.
 - Эндпоинты с пометкой **Auth: cookie** при отсутствии cookie, невалидном или истёкшем JWT возвращают `401 Unauthorized` с телом `{"detail": "Unauthorized"}`.
 - `GET /api/public/profile` — исключение: работает без cookie и отвечает `200 OK` с `"authorized": false`.
 
@@ -242,6 +243,16 @@
 - `404` — пользователь с таким логином не найден;
 - `401` — неверный пароль;
 - `422` — некорректные типы/длина полей.
+
+---
+
+### `POST /api/account/logout`
+
+Выход из аккаунта. Авторизация не обязательна.
+
+**Успех `200 OK`**:
+- удаляет cookie `access_token` через истёкший `Set-Cookie` с теми же флагами `Path`, `HttpOnly`, `SameSite` и `Secure`;
+- тело: `{"message": "success"}`.
 
 ---
 
