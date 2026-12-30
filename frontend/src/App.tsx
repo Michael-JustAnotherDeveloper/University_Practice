@@ -1,14 +1,16 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppLayout } from './components/AppLayout';
-import { NotFoundPage, PlaceholderPage } from './components/Page';
+import { NotFoundPage } from './components/Page';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { AccountPage } from './pages/AccountPage';
 import { ArticlesPage } from './pages/ArticlesPage';
 import { ArticlePage } from './pages/ArticlePage';
- import { RoadmapsPage } from './pages/RoadmapsPage';
+import { RoadmapsPage } from './pages/RoadmapsPage';
 import { LevelPage } from './pages/LevelPage';
+import { RatingPage } from './pages/RatingPage';
+import { AboutPage } from './pages/AboutPage';
 
 export default function App() {
   return (
@@ -20,8 +22,8 @@ export default function App() {
         <Route path="roadmaps" element={<RoadmapsPage />} />
         <Route path="roadmaps/:rid" element={<RoadmapsPage />} />
         <Route path="levels/:lid" element={<LevelPage />} />
-        <Route path="rating" element={<PlaceholderPage title="Рейтинг" section="Достижения" />} />
-        <Route path="about" element={<PlaceholderPage title="О проекте" section="Платформа" />} />
+        <Route path="rating" element={<RatingPage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="signup" element={<SignupPage />} />
         <Route path="account" element={<AccountPage />} />

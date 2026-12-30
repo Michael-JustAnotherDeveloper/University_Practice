@@ -75,6 +75,12 @@ export type RatingEntry = {
   exp_points: number;
 };
 
+export type AboutInfo = {
+  developer: string;
+  feedback: string;
+  license: string;
+};
+
 export type SignInPayload = {
   login: string;
   password: string;
@@ -215,6 +221,10 @@ export function buyLevel(lid: number): Promise<BuyLevelResult> {
 
 export function getRating(signal?: AbortSignal): Promise<RatingEntry[]> {
   return apiRequest<RatingEntry[]>('/api/public/rating', { signal, skipAuthRedirect: true });
+}
+
+export function getAbout(signal?: AbortSignal): Promise<AboutInfo> {
+  return apiRequest<AboutInfo>('/api/public/about', { signal, skipAuthRedirect: true });
 }
 
 export function signIn(payload: SignInPayload): Promise<MessageResponse> {

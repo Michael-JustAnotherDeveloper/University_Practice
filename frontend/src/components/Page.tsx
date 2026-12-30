@@ -21,16 +21,16 @@ export function PlaceholderPage({ title, section, detail }: PlaceholderPageProps
 
 export function NotFoundPage() {
   return (
-    <section className="page" aria-labelledby="not-found-title">
+    <section className="page not-found-page" aria-labelledby="not-found-title">
+      <p className="not-found-code" aria-hidden="true">404</p>
       <p className="eyebrow">Ошибка 404</p>
       <h1 id="not-found-title">Страница не найдена</h1>
       <p className="page-description">
-        Проверьте адрес или вернитесь на главную страницу.
+        Проверьте адрес, вернитесь на главную или продолжите обучение по карте маршрутов.
       </p>
       <div className="page-actions">
-        <Link className="button button-primary" to="/">
-          На главную
-        </Link>
+        <Link className="button button-primary" to="/">На главную</Link>
+        <Link className="button button-secondary" to="/roadmaps">Открыть карту</Link>
       </div>
     </section>
   );

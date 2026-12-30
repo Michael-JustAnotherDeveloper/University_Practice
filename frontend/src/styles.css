@@ -1813,6 +1813,162 @@ button:disabled {
   }
 }
 
+.roadmap-list strong,
+.roadmap-list .roadmap-index,
+.roadmap-list .row-action {
+  transition: color 160ms ease;
+}
+
+.roadmap-list a:hover strong,
+.roadmap-list a:focus-visible strong,
+.roadmap-list a:active strong,
+.roadmap-list a:hover .roadmap-index,
+.roadmap-list a:focus-visible .roadmap-index,
+.roadmap-list a:hover .row-action,
+.roadmap-list a:focus-visible .row-action {
+  color: #818cf8;
+}
+
+.rating-page,
+.about-page {
+  max-width: 1100px;
+}
+
+.rating-board-list {
+  display: grid;
+  gap: 12px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rating-entry {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  min-height: 72px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.rating-entry.top-five {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--secondary-ground), var(--secondary-ground)) padding-box,
+    conic-gradient(
+      from var(--rating-beam-angle),
+      #27272a 0deg,
+      #27272a 275deg,
+      #6366f1 310deg,
+      #c7d2fe 328deg,
+      #6366f1 342deg,
+      #27272a 360deg
+    ) border-box;
+}
+
+.rating-entry.top-one {
+  color: #ffffff;
+  background:
+    linear-gradient(var(--accent), var(--accent)) padding-box,
+    conic-gradient(
+      from var(--rating-beam-angle),
+      #6366f1 0deg,
+      #c7d2fe 290deg,
+      #ffffff 325deg,
+      #6366f1 360deg
+    ) border-box;
+}
+
+.rating-board-list[data-animations='active'] .rating-entry.top-five {
+  animation: rating-light-beam 3.2s linear infinite;
+}
+
+.top-five .rating-position {
+  color: #c7d2fe;
+}
+
+.top-one .rating-position,
+.top-one .rating-points {
+  color: #ffffff;
+}
+
+.rating-leader {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  margin-left: 12px;
+  padding: 2px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@property --rating-beam-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes rating-light-beam {
+  to {
+    --rating-beam-angle: 360deg;
+  }
+}
+
+.about-content {
+  margin-top: 48px;
+}
+
+.about-details {
+  margin: 0;
+}
+
+.about-feedback {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c7d2fe;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.not-found-code {
+  margin: 0 0 40px;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(5rem, 18vw, 11rem);
+  font-weight: 300;
+  letter-spacing: -0.08em;
+  line-height: 0.75;
+}
+
+.not-found-page h1 {
+  max-width: 14ch;
+}
+
+@media (max-width: 640px) {
+  .rating-entry {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px 12px;
+  }
+
+  .rating-leader {
+    margin-left: 8px;
+    padding: 2px 6px;
+  }
+
+  .rating-board-list .rating-points {
+    font-size: 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
