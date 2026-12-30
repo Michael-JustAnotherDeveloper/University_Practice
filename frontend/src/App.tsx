@@ -7,7 +7,8 @@ import { SignupPage } from './pages/SignupPage';
 import { AccountPage } from './pages/AccountPage';
 import { ArticlesPage } from './pages/ArticlesPage';
 import { ArticlePage } from './pages/ArticlePage';
-import { RouteParameterPage } from './pages/RouteParameterPage';
+ import { RoadmapsPage } from './pages/RoadmapsPage';
+import { LevelPage } from './pages/LevelPage';
 
 export default function App() {
   return (
@@ -16,9 +17,9 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="articles" element={<ArticlesPage />} />
         <Route path="articles/:id" element={<ArticlePage />} />
-        <Route path="roadmaps" element={<PlaceholderPage title="Учебные маршруты" section="Roadmap" />} />
-        <Route path="roadmaps/:rid" element={<RouteParameterPage title="Учебный маршрут" parameter="rid" />} />
-        <Route path="levels/:lid" element={<RouteParameterPage title="Уровень" parameter="lid" />} />
+        <Route path="roadmaps" element={<RoadmapsPage />} />
+        <Route path="roadmaps/:rid" element={<RoadmapsPage />} />
+        <Route path="levels/:lid" element={<LevelPage />} />
         <Route path="rating" element={<PlaceholderPage title="Рейтинг" section="Достижения" />} />
         <Route path="about" element={<PlaceholderPage title="О проекте" section="Платформа" />} />
         <Route path="login" element={<LoginPage />} />

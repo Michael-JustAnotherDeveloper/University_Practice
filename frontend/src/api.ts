@@ -28,6 +28,48 @@ export type Roadmap = {
   difficulty: string;
 };
 
+export type LevelPreview = {
+  lid: number;
+  level_num: number;
+  title: string;
+};
+
+export type LevelCard = LevelPreview & {
+  rid: number;
+  cost: number;
+  reward: number;
+};
+
+export type RoadmapPreview = {
+  name: string;
+  difficulty: string;
+  levels: LevelPreview[];
+};
+
+export type RoadmapMap = Record<string, RoadmapPreview>;
+
+export type BeatStatus = 'locked' | 'unlocked' | 'passed';
+
+export type UserLevel = LevelCard & {
+  beat_status: BeatStatus;
+};
+
+export type Level = LevelCard & {
+  task: string;
+  description: string;
+};
+
+export type AnswerResult = {
+  correct_percentage: number;
+  is_correct: boolean;
+};
+
+export type BuyLevelResult = {
+  lid: number;
+  beat_status: 'passed';
+  exp_points: number;
+};
+
 export type RatingEntry = {
   login: string;
   exp_points: number;
@@ -142,6 +184,33 @@ export function getArticle(id: number, signal?: AbortSignal): Promise<Article> {
 
 export function getRoadmaps(signal?: AbortSignal): Promise<Roadmap[]> {
   return apiRequest<Roadmap[]>('/api/public/roadmaps', { signal, skipAuthRedirect: true });
+}
+
+export function getRoadmapMap(signal?: AbortSignal): Promise<RoadmapMap> {
+  return apiRequest<RoadmapMap>('/api/public/show_map', { signal, skipAuthRedirect: true });
+}
+
+export function getUserLevels(signal?: AbortSignal): Promise<UserLevel[]> {
+  return apiRequest<UserLevel[]>('/api/progress/levels', { signal });
+}
+
+export function getLevel(lid: number, signal?: AbortSignal): Promise<Level> {
+  const query = new URLSearchParams({ lid: String(lid) });
+  return apiRequest<Level>(`/api/progress/level?${query}`, { signal });
+}
+
+export function checkSolution(lid: number, answer: string): Promise<AnswerResult> {
+  return apiRequest<AnswerResult>('/api/progress/check_solution', {
+    method: 'POST',
+    body: JSON.stringify({ lid, answer }),
+  });
+}
+
+export function buyLevel(lid: number): Promise<BuyLevelResult> {
+  return apiRequest<BuyLevelResult>('/api/progress/buy_level', {
+    method: 'POST',
+    body: JSON.stringify({ lid }),
+  });
 }
 
 export function getRating(signal?: AbortSignal): Promise<RatingEntry[]> {

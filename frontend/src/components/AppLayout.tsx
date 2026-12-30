@@ -49,6 +49,12 @@ export function AppLayout() {
   }, [menuOpen]);
 
   useEffect(() => {
+    const refreshProfile = () => setProfileAttempt((attempt) => attempt + 1);
+    window.addEventListener('profile-refresh', refreshProfile);
+    return () => window.removeEventListener('profile-refresh', refreshProfile);
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
     setProfileState({ status: 'loading', profile: null });
 
